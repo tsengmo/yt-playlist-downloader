@@ -431,12 +431,72 @@ class App(tk.Tk):
         ttk.Spinbox(row2, from_=1, to=16, width=7,
                     textvariable=self.vid_var).grid(
             row=1, column=2, pady=(5, 0), padx=(24, 0))
+        # 音訊格式對照：音質／檔案大小／相容性＋明確推薦
+        fmt_box = tk.Frame(body, bg=CARD2, highlightthickness=1,
+                           highlightbackground=LINE)
+        fmt_box.pack(fill="x", pady=(14, 0))
+        tk.Label(fmt_box, text="音訊格式怎麼選？（音質／檔案大小／相容性）",
+                 bg=CARD2, fg="#ff2a1f", font=(FONT, 11, "bold"),
+                 anchor="w").pack(fill="x", padx=14, pady=(11, 8))
+        fmt_rows = [
+            ("best（最佳音質）", "★ 推薦：音質優先", GREEN,
+             "原始串流直接保存、不轉檔，音質最好（無轉檔損耗）；"
+             "檔案大小依來源而定（YouTube 多為 OPUS 約 160k，檔案不大）。"
+             "缺點：不內嵌封面，副檔名依來源（多為 .opus／.m4a）。"),
+            ("opus", "", TEXT,
+             "約160k，音質好、檔案小；但部分播放器、車機不支援，"
+             "相容性較低。適合在意檔案大小、且播放器支援的人。"),
+            ("m4a", "", TEXT,
+             "AAC 編碼，音質與檔案大小均衡；手機與 Apple 裝置"
+             "（iPhone／iTunes）相容性好。適合 Apple 生態使用者。"),
+            ("mp3", "★ 推薦：相容／封面優先", GREEN,
+             "相容性最好，幾乎所有播放器、車機、音響都能播，"
+             "且可內嵌封面與標籤；缺點是需要轉檔，音質略降，"
+             "檔案通常比 opus／m4a 大。"),
+        ]
+        desc_labels = []
+        for name, badge, badge_color, desc in fmt_rows:
+            row = tk.Frame(fmt_box, bg=CARD2)
+            row.pack(fill="x", padx=14, pady=(0, 8))
+            name_box = tk.Frame(row, bg=CARD2)
+            name_box.pack(side="left", anchor="n")
+            tk.Label(name_box, text=name, bg=CARD2, fg=TEXT, width=19,
+                     font=(FONT, 11, "bold"), anchor="w",
+                     wraplength=165, justify="left").pack(fill="x")
+            if badge:
+                tk.Label(name_box, text=badge, bg=CARD2, fg=badge_color,
+                         width=19, font=(FONT, 10, "bold"), anchor="w",
+                         wraplength=165, justify="left").pack(fill="x")
+            desc_lbl = tk.Label(row, text=desc, bg=CARD2, fg=MUTED,
+                                font=(FONT, 10), anchor="w",
+                                wraplength=600, justify="left")
+            desc_lbl.pack(side="left", fill="x", expand=True, padx=(10, 0))
+            desc_labels.append(desc_lbl)
+        conclusion = tk.Label(
+            fmt_box,
+            text="結論：追求音質選 best（不轉檔、零損耗）；"
+                 "要到處都能播、要封面選 mp3。"
+                 "opus 省空間但相容性低，m4a 適合 Apple 裝置。",
+            bg=CARD2, fg=TEXT, font=(FONT, 10, "bold"),
+            anchor="w", wraplength=800, justify="left")
+        conclusion.pack(fill="x", padx=14, pady=(2, 12))
+
+        def _fmt_resize(event):
+            # 換行寬度跟著視窗走，窄視窗不截斷、寬視窗不拉長版面
+            desc_w = max(280, event.width - 215)
+            for lbl in desc_labels:
+                if int(lbl.cget("wraplength")) != desc_w:
+                    lbl.configure(wraplength=desc_w)
+            concl_w = max(280, event.width - 28)
+            if int(conclusion.cget("wraplength")) != concl_w:
+                conclusion.configure(wraplength=concl_w)
+        fmt_box.bind("<Configure>", _fmt_resize)
+
         ttk.Label(body, text="⚠ 並行開太高容易被 YouTube 限流（403），"
                              "同時下載 4 首是平衡點。重跑會自動跳過已下載。",
                   style="Muted.TLabel", wraplength=820,
                   justify="left").pack(anchor="w", pady=(12, 0))
-        ttk.Label(body, text="格式說明：mp3／m4a／opus 會轉檔並內嵌封面與標籤；"
-                             "best 保留原始音訊不轉檔。設定修改後下一次下載生效，"
+        ttk.Label(body, text="設定修改後下一次下載生效，"
                              "批量下載頁會同步顯示摘要。",
                   style="Muted.TLabel", wraplength=820,
                   justify="left").pack(anchor="w", pady=(8, 0))

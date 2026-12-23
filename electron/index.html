@@ -87,6 +87,11 @@ button:disabled{opacity:.4;cursor:default}
 .preview-list .pi{display:flex;gap:10px;align-items:center;background:#12121c;border:1px solid var(--line);border-radius:9px;padding:7px 11px;font-size:13px}
 .preview-list .no{color:var(--muted);flex:none;width:34px;text-align:right;font-variant-numeric:tabular-nums}
 .preview-list .pt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fmt-notes{margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fmt-note{background:#12121c;border:1px solid var(--line);border-radius:11px;padding:11px 14px;font-size:13px;line-height:1.65;color:#d8c8c8}
+.fmt-note b{color:var(--text)}
+.fmt-note .rec{color:#fff;background:var(--red);border-radius:999px;padding:1px 9px;font-size:11.5px;font-weight:800;margin-left:7px;vertical-align:1px}
+@media(max-width:760px){.fmt-notes{grid-template-columns:1fr}}
 .bottombar{display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:10px}
 .bottombar .grp{display:flex;gap:10px}
 .rbtn{background:var(--red);color:#fff;padding:10px 20px;font-size:14px;font-weight:700;border-radius:5px;display:inline-flex;gap:7px;align-items:center}
@@ -194,6 +199,12 @@ button:disabled{opacity:.4;cursor:default}
       <div><label class="fl">同時下載（首）</label>
         <div class="stepper"><button data-t="pv" data-d="-1">−</button><input id="pv" type="number" value="4" min="1" max="12"><button data-t="pv" data-d="1">＋</button></div>
       </div>
+    </div>
+    <div class="fmt-notes">
+      <div class="fmt-note"><b>最佳音質</b><span class="rec">推薦・音質優先</span><br>原始串流不轉檔，音質最好；檔案大小依來源（通常最大）。</div>
+      <div class="fmt-note"><b>OPUS</b><br>約 160k，音質好、檔案小；相容性較低，部分播放器不支援。</div>
+      <div class="fmt-note"><b>M4A</b><br>AAC 格式，相容性好，音質與檔案大小居中。</div>
+      <div class="fmt-note"><b>MP3</b><span class="rec">推薦・相容優先</span><br>相容性最好、可嵌封面；轉檔音質略降。</div>
     </div>
     <div class="note"><svg viewBox="0 0 24 24"><path d="M12 2 1 21h22zm1 14h-2v2h2zm0-6h-2v4h2z"/></svg>並行開太高容易被 YouTube 限流（403），同時下載 4 首是平衡點。設定即時生效，不用按儲存。</div>
   </section>

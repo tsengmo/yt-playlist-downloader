@@ -1171,17 +1171,59 @@ mod gui {
                                 .desired_width(ui.available_width() - 90.0),
                         );
                     });
-                    ui.horizontal(|ui| {
-                        ui.label("格式");
-                        for fmt in ["mp3", "m4a", "opus", "best"] {
-                            ui.radio_value(&mut self.audio_format, fmt.to_string(), fmt);
-                        }
-                    });
-                    ui.label(
-                        egui::RichText::new("best = 不轉檔、保留來源格式；其餘格式需 ffmpeg 轉檔。")
-                            .size(12.5)
-                            .color(MUTED),
-                    );
+                    ui.label("格式（決定存成哪種檔案、要不要轉檔）");
+                    for (fmt, label, note) in [
+                        (
+                            "mp3",
+                            "MP3 ★推薦（相容／嵌封面優先）",
+                            "相容性最好，幾乎所有播放器、車機都能播；需 ffmpeg 轉檔，音質略降、檔案通常較大；可嵌入封面縮圖。",
+                        ),
+                        (
+                            "m4a",
+                            "M4A",
+                            "AAC 編碼，相容性好（Apple 裝置與多數播放器）；需 ffmpeg 轉檔，檔案大小中等；不嵌入封面。",
+                        ),
+                        (
+                            "opus",
+                            "OPUS",
+                            "來源約 160k 等級，音質好、檔案小；需 ffmpeg 轉檔，相容性較低，部分車機／舊播放器不支援；不嵌入封面。",
+                        ),
+                        (
+                            "best",
+                            "best（最佳音質）★推薦（音質優先）",
+                            "原始串流直接存檔、不轉檔，音質最好（沒有二次損失）；檔案大小依來源（常見 .webm／.m4a），能不能播看播放器支援；不嵌入封面。",
+                        ),
+                    ] {
+                        ui.radio_value(&mut self.audio_format, fmt.to_string(), label);
+                        ui.indent(fmt, |ui| {
+                            ui.label(egui::RichText::new(note).size(12.5).color(MUTED));
+                        });
+                    }
+                    egui::Frame::new()
+                        .fill(PANEL)
+                        .stroke(egui::Stroke::new(1.0, BORDER))
+                        .corner_radius(egui::CornerRadius::same(8))
+                        .inner_margin(egui::Margin::same(10))
+                        .show(ui, |ui| {
+                            ui.label(
+                                egui::RichText::new(
+                                    "推薦怎麼選：音質優先選 best（最佳音質）——不轉檔、不再損失；\
+                                     相容／嵌封面優先選 MP3——到處都能播又能嵌封面，代價是轉檔音質略降、檔案較大。\
+                                     M4A／OPUS 介於兩者之間，看你的播放裝置支援哪種。",
+                                )
+                                .size(13.0)
+                                .color(AMBER),
+                            );
+                            ui.label(
+                                egui::RichText::new(
+                                    "注意：格式 ≠ 下方的「音質分級」。格式決定檔案類型與要不要轉檔；\
+                                     音質分級決定抓多高碼率的來源（轉檔時也影響轉檔品質）。\
+                                     best＋最高＝原始最高碼率、不轉檔。",
+                                )
+                                .size(12.5)
+                                .color(MUTED),
+                            );
+                        });
                     ui.checkbox(&mut self.embed_thumbnail, "嵌入縮圖（僅 mp3）");
                     ui.checkbox(&mut self.embed_metadata, "嵌入 metadata（標題/演出者等）");
                     ui.checkbox(&mut self.archive, "封存檔跳過已下載（重跑不重下）");
@@ -1389,33 +1431,66 @@ mod gui {
         }
     }
 
-    /// 程式圖示：紅色圓角方塊 + 白色播放三角形（程式產生，不需外部圖檔）。
+    /// 程式圖示（64x64 程序繪製，與 assets/icon.ico 黑底紅版一致）：
+    /// 黑色圓角底、中央紅色圓角矩形＋白色播放三角、
+    /// 右下白色圓環徽章＋紅色向下箭頭。
     fn make_icon() -> egui::IconData {
         let size = 64usize;
         let mut rgba = vec![0u8; size * size * 4];
+        // 點是否在圓角矩形 [x0,x1]x[y0,y1]（圓角半徑 r）內
+        let in_rounded = |cx: f32, cy: f32, x0: f32, y0: f32, x1: f32, y1: f32, r: f32| {
+            let nx = cx.clamp(x0 + r, x1 - r);
+            let ny = cy.clamp(y0 + r, y1 - r);
+            (cx - nx) * (cx - nx) + (cy - ny) * (cy - ny) <= r * r
+        };
         for y in 0..size {
             for x in 0..size {
                 let idx = (y * size + x) * 4;
-                // 圓角矩形（半徑 12）
-                let (cx, cy) = (x as f32, y as f32);
-                let r = 12.0f32;
-                let dx = (r - cx).max(cx - (size as f32 - 1.0 - r)).max(0.0);
-                let dy = (r - cy).max(cy - (size as f32 - 1.0 - r)).max(0.0);
-                if dx * dx + dy * dy > r * r {
-                    continue; // 透明
+                let (cx, cy) = (x as f32 + 0.5, y as f32 + 0.5);
+                // 黑色圓角底（外框外透明）
+                if !in_rounded(cx, cy, 0.0, 0.0, 64.0, 64.0, 13.0) {
+                    continue;
                 }
-                // 播放三角形：頂點 (26,18) (26,46) (48,32)
-                let in_triangle = cx >= 26.0
-                    && cx <= 48.0
-                    && (cy - 32.0).abs() <= (48.0 - cx) * 14.0 / 22.0;
-                let (r_c, g_c, b_c) = if in_triangle {
-                    (255, 255, 255)
+                // 底色近黑；最外圈一圈淡邊，深色工作列上才看得出輪廓
+                let mut color = if in_rounded(cx, cy, 1.5, 1.5, 62.5, 62.5, 12.0) {
+                    (18, 16, 18)
                 } else {
-                    (204, 0, 0)
+                    (130, 95, 95)
                 };
-                rgba[idx] = r_c;
-                rgba[idx + 1] = g_c;
-                rgba[idx + 2] = b_c;
+                // 中央紅色圓角矩形
+                if in_rounded(cx, cy, 9.0, 20.0, 48.0, 44.0, 7.0) {
+                    color = (220, 26, 32);
+                }
+                // 白色播放三角：頂點 (25,26) (25,38) (36,32)
+                if cx >= 25.0 && cx <= 36.0 && (cy - 32.0).abs() <= (36.0 - cx) * 6.0 / 11.0 {
+                    color = (255, 255, 255);
+                }
+                // 右下徽章：白環＋黑底圓（圓心 (46,46)、外半徑 12.5、環厚 2）
+                let badge_dist =
+                    ((cx - 46.0) * (cx - 46.0) + (cy - 46.0) * (cy - 46.0)).sqrt();
+                if badge_dist <= 12.5 {
+                    color = if badge_dist >= 10.5 {
+                        (255, 255, 255)
+                    } else {
+                        (18, 16, 18)
+                    };
+                    // 紅色向下箭頭：圓頭直桿＋三角箭頭
+                    let in_shaft = (43.8..=48.2).contains(&cx) && (39.5..=47.5).contains(&cy);
+                    let in_cap =
+                        (cx - 46.0) * (cx - 46.0) + (cy - 39.5) * (cy - 39.5) <= 2.2 * 2.2;
+                    let in_head = (46.5..=52.5).contains(&cy)
+                        && (cx - 46.0).abs() <= 52.5 - cy;
+                    if in_shaft || in_cap || in_head {
+                        color = (220, 26, 32);
+                    }
+                    // 箭頭下方白色托盤線
+                    if (41.0..=51.0).contains(&cx) && (53.8..=55.2).contains(&cy) {
+                        color = (255, 255, 255);
+                    }
+                }
+                rgba[idx] = color.0;
+                rgba[idx + 1] = color.1;
+                rgba[idx + 2] = color.2;
                 rgba[idx + 3] = 255;
             }
         }
