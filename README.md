@@ -68,6 +68,82 @@ electron-builder portable 交叉打包，內嵌 yt-dlp.exe＋ffmpeg.exe，
 YouTube 限流（403/429），反而變慢。網路穩、歌單多時可試 6，
 出現大量 403 就調回 3–4。
 
+## Rust 版（rust/，v0.1.0）
+
+用 Rust + egui 重寫一版，功能對照 Python/Electron 版，介面合併原版
+黑底紅質感與音樂 App 式乾淨卡片：深色近黑底、紅色強調、頂部頁籤
+（批量下載／音樂庫／設定／幫助／關於）、中央大紅色下載按鈕、底部紅色
+按鈕列，歌曲以卡片列表呈現（封面縮圖、每首進度、✓ 已下載標記）。
+
+功能：多歌單並行展開＋交錯進全域池（預設同時 4 首）、整首指數退避
+重試（403/429 限流 30 秒起跳）、`.part` 續傳、每歌單封存檔跳過、
+格式 mp3/m4a/opus/best、音質分級（最高／高／中／低，影響來源格式
+上限與轉檔 VBR；YouTube 音訊來源上限約 opus 160k，選最高也不會
+超過來源）、嵌入 metadata 與封面（mp3）、歌詞 `.lrc` sidecar
+（抓字幕轉換，有字幕才有）、本機音樂庫清單（掃描輸出資料夾，
+含已下載與歌詞標記）、停止按鈕、總進度/總速度。
+
+### 與 BitChord 做法的差異
+
+BitChord 是 YouTube Music client，走 YouTube Music API（InnerTube）
+直接取串流播放與離線下載，能拿到 YT Music 的專輯封面、同步歌詞與
+音質分級串流。本工具不刻 InnerTube：串流解析交給 yt-dlp 子程序，
+穩定性靠 yt-dlp 跟 YouTube 改版賽跑的更新速度。借用的是設計概念
+（離線下載、封面/metadata 嵌入、歌詞 sidecar、已下載標記、音樂庫、
+音質分級），不是它的 API 做法。做不到的明說：
+
+- **YouTube Music 同步歌詞抓不到**：yt-dlp 只能抓影片字幕轉 `.lrc`，
+  沒字幕的歌就沒有歌詞檔，自動字幕也可能不準。
+- **音質上限是來源上限**：分級只能往下選，變不出比來源更高的音質。
+- 封面是影片縮圖（hqdefault），不是 YT Music 專輯封面原圖。
+
+### yt-dlp / ffmpeg 取得方式（非內嵌）
+
+Rust 版 exe **不內嵌** yt-dlp 與 ffmpeg（Electron 版才有內嵌）。
+程式先找 exe 同目錄的 `yt-dlp.exe` / `ffmpeg.exe`，找不到再找 PATH：
+
+- yt-dlp：設定頁有「下載 yt-dlp.exe 到本程式同目錄」按鈕，首次執行
+  按一下即可（從 yt-dlp 官方 GitHub Release 下載）；或自行下載
+  [yt-dlp.exe](https://github.com/yt-dlp/yt-dlp/releases/latest) 放同目錄。
+- ffmpeg：到 [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) 下載
+  ffmpeg-release-essentials，把 `ffmpeg.exe` 放到本程式同目錄
+  （轉檔/嵌入封面/歌詞轉換需要；`best` 格式不轉檔可免）。
+
+### 建置
+
+```bat
+cd rust
+cargo build --release
+```
+
+Windows 實機建置產出 `target\release\yt-playlist-downloader-rust.exe`。
+VM 交叉編譯（需 mingw-w64）：
+
+```bash
+cargo build --release --target x86_64-pc-windows-gnu
+```
+
+非 Windows 時同一個 binary 是 CLI：
+`yt-playlist-downloader-rust <歌單網址...> [-o 資料夾] [--format mp3] [--quality best|high|medium|low] [--videos N] [--playlists N] [--no-lyrics]`。
+
+### 與 Python / Electron 版差異
+
+| 項目 | Electron 版 | Python 版 | Rust 版 |
+|---|---|---|---|
+| exe 大小 | 約 145 MB（內嵌 yt-dlp+ffmpeg） | 需 Python 環境 | 單一 exe（數 MB 級），yt-dlp/ffmpeg 外部放置 |
+| 下載核心 | 內嵌 yt-dlp 子程序 | yt-dlp Python 函式庫 | yt-dlp 子程序 |
+| 歌詞 .lrc | 無 | 無 | 有（字幕轉換） |
+| 音樂庫清單 | 無 | 無 | 有 |
+| 音質分級 | 無 | 無 | 有 |
+| 歌曲卡片/封面 | 有（深色介面） | Tkinter 深色介面 | 有（黑底紅卡片） |
+
+實測（2026-12-23，VM）：`cargo test` 16/16 通過（退避、封存、
+交錯排程、參數組裝、歌詞改名、音樂庫掃描、音質分級）；
+`cargo check --target x86_64-pc-windows-gnu` 通過；Linux CLI 實下載
+一支公開影片 mp3 成功（含 `.lrc` 歌詞檔產出與改名），重跑由封存檔
+跳過。Windows 實機 GUI 尚未開啟驗證。
+
+
 ## 檔案
 
 - `core.py` — 下載核心（兩層並行、重試、封存、進度事件）
@@ -77,6 +153,7 @@ YouTube 限流（403/429），反而變慢。網路穩、歌單多時可試 6，
 - `build-exe.bat` — Windows 打包單一 exe（Big5/CP950）
 - `requirements.txt`
 - `electron/` — Electron 版 GUI 原始碼（Release exe 由此打包）
+- `rust/` — Rust 版（egui GUI + yt-dlp 子程序核心，見上方 Rust 版段落）
 
 ## 實測紀錄（2026-12-23，VM）
 
@@ -92,6 +169,7 @@ YouTube 限流（403/429），反而變慢。網路穩、歌單多時可試 6，
 - GUI 已在 VM 截圖驗證版面（Electron 渲染＋Tkinter Xvfb）；Windows 實機開啟待確認。
 - 真實大歌單（數百首）未測；展開用 flat 模式，理論上快，限流行為同單首。
 - Release exe 已在 VM 交叉打包產出（145 MB），但尚未在 Windows 實機開啟驗證。
+- Rust 版 Windows GUI 尚未在實機開啟驗證（VM 交叉編譯＋核心實下載驗證，見 Rust 版段落）。
 
 ## 授權與說明
 
