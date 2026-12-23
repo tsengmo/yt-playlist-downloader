@@ -8,8 +8,8 @@
   --text:#f2f2f8;--muted:#9a9ab4;--red:#e62117;--violet:#c62828;
   --green:#34d399;--amber:#fbbf24;--blue:#60a5fa;
 }
-body{font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif;background:radial-gradient(900px 420px at 50% -10%,#5e1d1d33,transparent),var(--bg);color:var(--text);padding:20px 22px 18px;min-height:100vh}
-header{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+body{font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif;background:radial-gradient(900px 420px at 50% -10%,#5e1d1d33,transparent),var(--bg);color:var(--text);padding:20px 22px 18px;min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:14px;margin-bottom:14px}
 .logo{width:52px;height:52px;border-radius:15px;background:var(--red);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px #ff3b4e44;flex:none}
 .logo svg{width:26px;height:26px;fill:#fff;margin-left:3px}
 h1{font-size:22px;letter-spacing:.5px;color:#ff2a1f}
@@ -17,14 +17,19 @@ h1{font-size:22px;letter-spacing:.5px;color:#ff2a1f}
 .badges{margin-left:auto;display:flex;gap:8px;flex:none}
 .badge{font-size:12px;color:#d8d8ec;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:5px 11px}
 .badge b{color:var(--green)}
+.tabs{display:flex;gap:26px;font-size:17px;margin-bottom:16px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.tabs button{background:none;color:#d8c8c8;padding:2px 0;font-size:17px;border-radius:0;font-family:inherit;cursor:pointer;border:0}
+.tabs button.on{color:#ff2a1f;font-weight:800}
+.page{display:none;flex:1}
+.page.on{display:block}
 .card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:14px;box-shadow:0 6px 20px #0006}
 .card h2{font-size:14px;display:flex;align-items:center;gap:8px;margin-bottom:11px}
-.card h2 .ic{width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:#8b5cf622;color:#c4b5fd}
+.card h2 .ic{width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:#e6211722;color:#ff8a80}
 .card h2 .ic svg{width:15px;height:15px;fill:currentColor}
 .card h2 small{color:var(--muted);font-weight:400;font-size:12px;margin-left:2px}
 textarea,input[type=text]{width:100%;background:#12121c;color:var(--text);border:1px solid var(--line);border-radius:11px;padding:11px 13px;font-size:14px;font-family:inherit;outline:none;transition:border-color .15s,box-shadow .15s}
 textarea{resize:vertical;line-height:1.55}
-textarea:focus,input[type=text]:focus{border-color:var(--violet);box-shadow:0 0 0 3px #8b5cf633}
+textarea:focus,input[type=text]:focus{border-color:var(--violet);box-shadow:0 0 0 3px #e6211733}
 ::placeholder{color:#5c5c74}
 .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .row .grow{flex:1;min-width:220px}
@@ -45,48 +50,54 @@ button:disabled{opacity:.4;cursor:default}
 .note{color:var(--muted);font-size:12.5px;margin-top:11px;display:flex;gap:6px;align-items:center}
 .note svg{width:14px;height:14px;fill:var(--amber);flex:none}
 .actions{display:flex;gap:12px;margin-bottom:14px}
-#start{flex:1;padding:15px;font-size:17px;font-weight:800;color:#fff;background:var(--red);border-radius:14px;box-shadow:0 8px 26px #ff3b4e3d;display:flex;align-items:center;justify-content:center;gap:9px}
-#start svg{width:18px;height:18px;fill:#fff}
+#start{flex:1;padding:18px;font-size:19px;font-weight:800;color:#fff;background:var(--red);border-radius:14px;box-shadow:0 8px 26px #ff3b4e3d;display:flex;align-items:center;justify-content:center;gap:9px}
+#start svg{width:20px;height:20px}
 #start:hover:not(:disabled){filter:brightness(1.12)}
-#stop{padding:15px 30px;font-size:16px;font-weight:700;color:#fca5a5;background:#3a1620;border:1px solid #7f1d2d;border-radius:14px}
+#stop{padding:18px 34px;font-size:17px;font-weight:700;color:#fca5a5;background:#3a1620;border:1px solid #7f1d2d;border-radius:14px}
 #stop:hover:not(:disabled){filter:brightness(1.3)}
+.summary{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:14px}
+.summary b{color:var(--text)}
+.summary .go{margin-left:auto;color:#ff8a80;background:none;font-size:13px;font-weight:700}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
 .stat{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:14px;padding:12px 16px;text-align:center}
 .stat .n{font-size:26px;font-weight:800;line-height:1.15}
 .stat .t{font-size:12px;color:var(--muted);margin-top:2px}
 .stat.done .n{color:var(--green)}.stat.skip .n{color:var(--blue)}
-.stat.fail .n{color:var(--red)}.stat.total .n{color:#c4b5fd}
+.stat.fail .n{color:var(--red)}.stat.total .n{color:#ff8a80}
 .barwrap{height:14px;background:#12121c;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-bottom:6px}
 #bar{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#b71c1c,var(--red),#ff5252);transition:width .35s ease}
 #bartext{font-size:12.5px;color:var(--muted);text-align:right;margin-bottom:14px}
-#active{display:flex;flex-direction:column;gap:8px}
-#active:empty{display:none}
-.dl{background:#12121c;border:1px solid var(--line);border-radius:11px;padding:9px 13px}
-.dl .top{display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-bottom:6px}
-.dl .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dl .spd{color:var(--blue);flex:none;font-variant-numeric:tabular-nums}
-.dl .track{height:6px;background:#26263a;border-radius:999px;overflow:hidden}
-.dl .fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--violet));border-radius:999px;transition:width .3s}
-#log{background:#0b0b12;border:1px solid var(--line);border-radius:12px;padding:12px 14px;height:190px;overflow:auto;font-size:13px;line-height:1.75}
+#songs{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow:auto;padding-right:2px}
+#songs:empty::after{content:"開始下載後，歌曲會列在這裡";color:#4c4c62;font-size:13px}
+.song{display:flex;gap:12px;align-items:center;background:#12121c;border:1px solid var(--line);border-radius:11px;padding:8px 12px}
+.song .thumb{width:84px;height:47px;border-radius:6px;flex:none;object-fit:cover;background:#7f1d1d;display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px}
+.song .meta{flex:1;min-width:0}
+.song .name{font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song .sub2{font-size:12px;color:var(--muted);margin:2px 0 5px;display:flex;gap:10px}
+.song .st-done{color:var(--green)}.song .st-skip{color:var(--blue)}
+.song .st-fail{color:#f87171}.song .st-dl{color:var(--amber)}
+.song .track{height:6px;background:#26263a;border-radius:999px;overflow:hidden}
+.song .fill{height:100%;background:linear-gradient(90deg,#b71c1c,var(--red));border-radius:999px;transition:width .3s}
+#log{background:#0b0b12;border:1px solid var(--line);border-radius:12px;padding:12px 14px;height:170px;overflow:auto;font-size:13px;line-height:1.75}
 #log .ln{white-space:pre-wrap;word-break:break-all}
 #log .ok{color:var(--green)}#log .skip{color:var(--blue)}
-#log .err{color:#f87171}#log .retry{color:var(--amber)}#log .info{color:#c4b5fd}
+#log .err{color:#f87171}#log .retry{color:var(--amber)}#log .info{color:#ff8a80}
 #log:empty::after{content:"紀錄會顯示在這裡";color:#4c4c62}
-::-webkit-scrollbar{width:9px}::-webkit-scrollbar-thumb{background:#33334c;border-radius:99px}
-@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.badges{display:none}}
-
-.tabs{display:flex;gap:20px;font-size:16px;margin-bottom:14px}
-.tabs button{background:none;color:#d8c8c8;padding:2px 0;font-size:16px;border-radius:0}
-.tabs button.on{color:#ff2a1f;font-weight:800}
-.bottombar{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
+.preview-list{max-height:380px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.preview-list .pi{display:flex;gap:10px;align-items:center;background:#12121c;border:1px solid var(--line);border-radius:9px;padding:7px 11px;font-size:13px}
+.preview-list .no{color:var(--muted);flex:none;width:34px;text-align:right;font-variant-numeric:tabular-nums}
+.preview-list .pt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bottombar{display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:10px}
 .bottombar .grp{display:flex;gap:10px}
-.rbtn{background:var(--red);color:#fff;padding:9px 18px;font-size:14px;font-weight:700;border-radius:4px;display:inline-flex;gap:7px;align-items:center}
+.rbtn{background:var(--red);color:#fff;padding:10px 20px;font-size:14px;font-weight:700;border-radius:5px;display:inline-flex;gap:7px;align-items:center}
 .rbtn svg{width:15px;height:15px;fill:#fff}
 .rbtn:hover{filter:brightness(1.15)}
-dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:24px;max-width:520px;width:90%}
-dialog::backdrop{background:#000a}
-dialog h3{color:#ff2a1f;margin-bottom:12px}
-dialog p{line-height:1.8;color:#e8dddd;font-size:14px}
+.rbtn.on{outline:2px solid #fff3;filter:brightness(1.2)}
+.prose{line-height:1.9;color:#e8dddd;font-size:14.5px}
+.prose h3{color:#ff2a1f;margin:14px 0 6px;font-size:16px}
+.prose h3:first-child{margin-top:0}
+::-webkit-scrollbar{width:9px}::-webkit-scrollbar-thumb{background:#4a3030;border-radius:99px}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.badges{display:none}}
 </style></head><body>
 <header>
   <div class="logo"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
@@ -97,103 +108,194 @@ dialog p{line-height:1.8;color:#e8dddd;font-size:14px}
   <div class="badges"><span class="badge">核心 <b>yt-dlp</b></span><span class="badge">免安裝</span></div>
 </header>
 <nav class="tabs">
-  <button id="tabSearch">搜尋</button>
-  <button id="tabList">列表</button>
-  <button id="tabBatch" class="on">批量下載</button>
+  <button data-page="search">搜尋</button>
+  <button data-page="list">列表</button>
+  <button data-page="batch" class="on">批量下載</button>
 </nav>
 
-<section class="card">
-  <h2><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 5h18v2H3zm0 6h18v2H3zm0 6h12v2H3z"/></svg></span>歌單網址<small>一行一個，可貼多個歌單同時下載</small></h2>
-  <textarea id="urls" rows="4" placeholder="https://www.youtube.com/playlist?list=...&#10;https://www.youtube.com/playlist?list=..."></textarea>
+<!-- 搜尋頁 -->
+<section class="page" id="page-search">
+  <section class="card">
+    <h2><span class="ic"><svg viewBox="0 0 24 24"><path d="M15.5 14h-.8l-.3-.3a6.5 6.5 0 1 0-.7.7l.3.3v.8L20 21.5 21.5 20zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg></span>解析預覽<small>貼歌單或單支影片網址，先看內容再下載</small></h2>
+    <div class="row" style="flex-wrap:nowrap">
+      <input type="text" id="searchUrl" class="grow" placeholder="https://www.youtube.com/playlist?list=...">
+      <button class="rbtn" id="btnPreview">解析預覽</button>
+    </div>
+    <div class="note" id="previewNote">解析只讀取歌單清單，不會下載。確認內容後按「加入批量下載」。</div>
+  </section>
+  <section class="card" id="previewCard" style="display:none">
+    <h2><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 5h18v2H3zm0 6h18v2H3zm0 6h12v2H3z"/></svg></span><span id="previewTitle">預覽</span><small id="previewCount"></small></h2>
+    <div class="preview-list" id="previewList"></div>
+    <div class="actions" style="margin:14px 0 0">
+      <button id="btnAddBatch" class="rbtn" style="flex:1;justify-content:center;padding:14px;font-size:16px">加入批量下載</button>
+    </div>
+  </section>
 </section>
 
-<section class="card" id="settingsCard">
-  <h2><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3a5 5 0 0 1 5 5c0 3.5-2.2 5.2-3.6 6.9-.9 1.1-1.4 2-1.4 3.1h-4c0-1.1-.5-2-1.4-3.1C5.2 13.2 3 11.5 3 8a5 5 0 0 1 5-5zm-2 17h4v1a2 2 0 0 1-4 0z" transform="scale(.92)"/></svg></span>下載設定</h2>
-  <div class="row">
-    <div class="grow">
-      <label class="fl">存檔資料夾</label>
-      <div class="row" style="flex-wrap:nowrap"><input type="text" id="out" class="grow"><button class="btn-ghost" id="browse">瀏覽</button></div>
-    </div>
+<!-- 列表頁 -->
+<section class="page" id="page-list">
+  <div class="stats">
+    <div class="stat done"><div class="n" id="nDone">0</div><div class="t">完成</div></div>
+    <div class="stat skip"><div class="n" id="nSkip">0</div><div class="t">跳過已下載</div></div>
+    <div class="stat fail"><div class="n" id="nFail">0</div><div class="t">失敗</div></div>
+    <div class="stat total"><div class="n" id="nTotal">0</div><div class="t">總共</div></div>
   </div>
-  <div class="row" style="margin-top:14px;gap:22px">
-    <div><label class="fl">音訊格式</label>
-      <div class="pills" id="fmtPills">
-        <button data-f="mp3" class="on">MP3</button><button data-f="m4a">M4A</button><button data-f="opus">OPUS</button><button data-f="best">最佳音質</button>
+  <div class="barwrap"><div id="bar"></div></div>
+  <div id="bartext">尚未開始</div>
+  <section class="card">
+    <h2><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v10.6l3.3-3.3 1.4 1.4L12 16.4l-4.7-4.7 1.4-1.4L12 13.6zM5 19h14v2H5z"/></svg></span>歌曲列表<small>每首進度與狀態</small></h2>
+    <div id="songs"></div>
+  </section>
+  <section class="card">
+    <h2><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 4h16v2H4zm0 7h16v2H4zm0 7h10v2H4z"/></svg></span>紀錄</h2>
+    <div id="log"></div>
+  </section>
+</section>
+
+<!-- 批量下載頁 -->
+<section class="page on" id="page-batch">
+  <section class="card">
+    <h2><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 5h18v2H3zm0 6h18v2H3zm0 6h12v2H3z"/></svg></span>歌單網址<small>一行一個，可貼多個歌單同時下載</small></h2>
+    <textarea id="urls" rows="7" placeholder="https://www.youtube.com/playlist?list=...&#10;https://www.youtube.com/playlist?list=..."></textarea>
+  </section>
+  <div class="actions">
+    <button id="start"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>開始下載</button>
+    <button id="stop" disabled>停止</button>
+  </div>
+  <div class="summary">
+    <span>格式 <b id="sumFmt">MP3</b></span>
+    <span>同時歌單 <b id="sumPp">3</b></span>
+    <span>同時下載 <b id="sumPv">4</b> 首</span>
+    <span>存到 <b id="sumOut">—</b></span>
+    <button class="go" id="sumGoSettings">到設定頁修改 →</button>
+  </div>
+  <div class="note"><svg viewBox="0 0 24 24"><path d="M12 2 1 21h22zm1 14h-2v2h2zm0-6h-2v4h2z"/></svg>開始後自動跳到「列表」頁看每首進度。重跑會自動跳過已下載、續傳未完成。</div>
+</section>
+
+<!-- 設定頁 -->
+<section class="page" id="page-settings">
+  <section class="card">
+    <h2><span class="ic"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></span>下載設定</h2>
+    <div class="row">
+      <div class="grow">
+        <label class="fl">存檔資料夾</label>
+        <div class="row" style="flex-wrap:nowrap"><input type="text" id="out" class="grow"><button class="btn-ghost" id="browse">瀏覽</button></div>
       </div>
     </div>
-    <div><label class="fl">同時歌單</label>
-      <div class="stepper"><button data-t="pp" data-d="-1">−</button><input id="pp" type="number" value="3" min="1" max="8"><button data-t="pp" data-d="1">＋</button></div>
+    <div class="row" style="margin-top:18px;gap:26px">
+      <div><label class="fl">音訊格式</label>
+        <div class="pills" id="fmtPills">
+          <button data-f="mp3" class="on">MP3</button><button data-f="m4a">M4A</button><button data-f="opus">OPUS</button><button data-f="best">最佳音質</button>
+        </div>
+      </div>
+      <div><label class="fl">同時歌單</label>
+        <div class="stepper"><button data-t="pp" data-d="-1">−</button><input id="pp" type="number" value="3" min="1" max="8"><button data-t="pp" data-d="1">＋</button></div>
+      </div>
+      <div><label class="fl">同時下載（首）</label>
+        <div class="stepper"><button data-t="pv" data-d="-1">−</button><input id="pv" type="number" value="4" min="1" max="12"><button data-t="pv" data-d="1">＋</button></div>
+      </div>
     </div>
-    <div><label class="fl">同時下載（首）</label>
-      <div class="stepper"><button data-t="pv" data-d="-1">−</button><input id="pv" type="number" value="4" min="1" max="12"><button data-t="pv" data-d="1">＋</button></div>
-    </div>
-  </div>
-  <div class="note"><svg viewBox="0 0 24 24"><path d="M12 2 1 21h22zm1 14h-2v2h2zm0-6h-2v4h2z"/></svg>並行開太高容易被 YouTube 限流（403），同時下載 4 首是平衡點。重跑會自動跳過已下載。</div>
+    <div class="note"><svg viewBox="0 0 24 24"><path d="M12 2 1 21h22zm1 14h-2v2h2zm0-6h-2v4h2z"/></svg>並行開太高容易被 YouTube 限流（403），同時下載 4 首是平衡點。設定即時生效，不用按儲存。</div>
+  </section>
 </section>
 
-<div class="actions">
-  <button id="start"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>開始下載</button>
-  <button id="stop" disabled>停止</button>
-</div>
-
-<div class="stats">
-  <div class="stat done"><div class="n" id="nDone">0</div><div class="t">完成</div></div>
-  <div class="stat skip"><div class="n" id="nSkip">0</div><div class="t">跳過已下載</div></div>
-  <div class="stat fail"><div class="n" id="nFail">0</div><div class="t">失敗</div></div>
-  <div class="stat total"><div class="n" id="nTotal">0</div><div class="t">總共</div></div>
-</div>
-<div class="barwrap"><div id="bar"></div></div>
-<div id="bartext">尚未開始</div>
-
-<section class="card" id="activeCard" style="display:none">
-  <h2><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v10.6l3.3-3.3 1.4 1.4L12 16.4l-4.7-4.7 1.4-1.4L12 13.6zM5 19h14v2H5z"/></svg></span>下載中</h2>
-  <div id="active"></div>
+<!-- 幫助頁 -->
+<section class="page" id="page-help">
+  <section class="card"><div class="prose">
+    <h3>怎麼用</h3>
+    1. 「批量下載」頁一行貼一個歌單網址，可貼多個同時下載，按大紅色「開始下載」。<br>
+    2. 不確定歌單內容時，先到「搜尋」頁貼網址解析預覽，確認後加入批量下載。<br>
+    3. 開始後自動跳到「列表」頁，每首歌的進度、速度、完成/跳過/失敗都在那裡。<br>
+    4. 格式、並行數、存檔資料夾在「設定」頁改，即時生效。
+    <h3>中斷與重跑</h3>
+    按停止或直接關掉都沒關係：已完成的保留，未完成的下次重跑會斷點續傳，已下載的自動跳過（封存檔），不會重下。
+    <h3>被限流（403/429）</h3>
+    程式會自動退避重試，限流時等比較久（30 秒起跳）。同時下載開太高更容易被限流，4 首是平衡點。
+  </div></section>
 </section>
 
-<section class="card" id="logCard">
-  <h2><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 4h16v2H4zm0 7h16v2H4zm0 7h10v2H4z"/></svg></span>紀錄</h2>
-  <div id="log"></div>
+<!-- 關於頁 -->
+<section class="page" id="page-about">
+  <section class="card"><div class="prose">
+    <h3>關於</h3>
+    YouTube 歌單下載工具（多歌單多線程）v1.0.0<br>
+    核心：yt-dlp＋ffmpeg（內嵌，免安裝）<br>
+    功能：多歌單同時下載、整首退避重試、斷點續傳、封存跳過、解析預覽。<br>
+    請只下載你有權利保存的內容。
+  </div></section>
 </section>
 
 <div class="bottombar">
-  <div class="grp"><button class="rbtn" id="btnSettings"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>設定</button></div>
-  <div class="grp"><button class="rbtn" id="btnHome"><svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3z"/></svg>首頁</button></div>
+  <div class="grp"><button class="rbtn" data-page="settings"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>設定</button></div>
+  <div class="grp"><button class="rbtn" data-page="batch"><svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3z"/></svg>首頁</button></div>
   <div class="grp">
-    <button class="rbtn" id="btnHelp">? 幫助</button>
-    <button class="rbtn" id="btnAbout">＋ 關於</button>
+    <button class="rbtn" data-page="help">? 幫助</button>
+    <button class="rbtn" data-page="about">＋ 關於</button>
   </div>
 </div>
-<dialog id="dlgHelp"><h3>幫助</h3><p>1. 在「歌單網址」一行貼一個歌單，可貼多個同時下載。<br>2. 選格式與並行數，按「開始下載」。<br>3. 中斷或重跑會自動跳過已下載、續傳未完成。<br>4. 同時下載 4 首是平衡點，開太高容易被 YouTube 限流。</p><br><button class="rbtn" onclick="this.closest('dialog').close()">關閉</button></dialog>
-<dialog id="dlgAbout"><h3>關於</h3><p>YouTube 歌單下載工具（多歌單多線程）<br>核心：yt-dlp＋ffmpeg（內嵌，免安裝）<br>功能：多歌單同時下載、整首退避重試、斷點續傳、封存跳過。<br>請只下載你有權利保存的內容。</p><br><button class="rbtn" onclick="this.closest('dialog').close()">關閉</button></dialog>
 <script>
 let ipcRenderer = null;
 try { ipcRenderer = require('electron').ipcRenderer; } catch (_) {}
 const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---- 分頁切換 ----
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === 'page-' + name));
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.page === name));
+  document.querySelectorAll('.bottombar .rbtn').forEach(b => b.classList.toggle('on', b.dataset.page === name && name !== 'batch'));
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('[data-page]').forEach(b => b.onclick = () => showPage(b.dataset.page));
+$('sumGoSettings').onclick = () => showPage('settings');
+
+// ---- 設定 ----
 let format = 'mp3';
+function syncSummary() {
+  $('sumFmt').textContent = { mp3: 'MP3', m4a: 'M4A', opus: 'OPUS', best: '最佳音質' }[format];
+  $('sumPp').textContent = $('pp').value;
+  $('sumPv').textContent = $('pv').value;
+  $('sumOut').textContent = $('out').value || '—';
+}
 $('fmtPills').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   format = b.dataset.f;
   [...$('fmtPills').children].forEach(x => x.classList.toggle('on', x === b));
+  syncSummary();
 });
 document.querySelectorAll('.stepper button').forEach(b => b.onclick = () => {
   const inp = $(b.dataset.t);
   inp.value = Math.min(+inp.max, Math.max(+inp.min, (+inp.value || 1) + (+b.dataset.d)));
+  syncSummary();
 });
+$('out').addEventListener('input', syncSummary);
+
+// ---- 紀錄與歌曲列表 ----
 const log = (t, cls = '') => {
   const d = document.createElement('div');
   d.className = 'ln ' + cls; d.textContent = t;
   $('log').appendChild(d); $('log').scrollTop = 1e9;
 };
-const active = new Map();
-function renderActive() {
-  $('activeCard').style.display = active.size ? '' : 'none';
-  $('active').innerHTML = [...active.values()].map(a => {
-    const pct = a.total ? Math.min(100, a.downloaded / a.total * 100) : 0;
-    const spd = a.speed ? (a.speed / 1048576).toFixed(2) + ' MiB/s' : '';
-    return `<div class="dl"><div class="top"><span class="name">♪ ${a.title}</span><span class="spd">${pct.toFixed(0)}% ${spd}</span></div><div class="track"><div class="fill" style="width:${pct}%"></div></div></div>`;
+const songs = new Map();
+function upsertSong(key, patch) {
+  const s = songs.get(key) || { title: key, playlist: '', state: 'wait', pct: 0, speed: 0, id: '' };
+  Object.assign(s, patch);
+  songs.set(key, s);
+  renderSongs();
+}
+function renderSongs() {
+  const stText = { wait: ['等待中', ''], dl: ['下載中', 'st-dl'], done: ['✓ 已下載', 'st-done'], skip: ['↷ 已下載跳過', 'st-skip'], fail: ['✗ 失敗', 'st-fail'] };
+  $('songs').innerHTML = [...songs.values()].map(s => {
+    const [txt, cls] = stText[s.state] || stText.wait;
+    const spd = s.state === 'dl' && s.speed ? ' · ' + (s.speed / 1048576).toFixed(2) + ' MiB/s' : '';
+    const thumb = s.id
+      ? `<img class="thumb" src="https://i.ytimg.com/vi/${esc(s.id)}/mqdefault.jpg" onerror="this.outerHTML='<div class=thumb>♪</div>'">`
+      : '<div class="thumb">♪</div>';
+    return `<div class="song">${thumb}<div class="meta"><div class="name">${esc(s.title)}</div>
+      <div class="sub2"><span>${esc(s.playlist)}</span><span class="${cls}">${txt}${s.state === 'dl' ? ' ' + Math.round(s.pct) + '%' : ''}${spd}</span></div>
+      <div class="track"><div class="fill" style="width:${s.state === 'done' || s.state === 'skip' ? 100 : s.pct}%"></div></div></div></div>`;
   }).join('');
 }
-let total = 0;
 function setStats(s) {
   $('nDone').textContent = s.done; $('nSkip').textContent = s.skipped;
   $('nFail').textContent = s.failed; $('nTotal').textContent = s.total;
@@ -201,57 +303,100 @@ function setStats(s) {
   $('bar').style.width = (s.total ? fin / s.total * 100 : 0) + '%';
   $('bartext').textContent = s.total ? `進度 ${fin} / ${s.total}（${Math.round(fin / s.total * 100)}%）` : '尚未開始';
 }
+
+// ---- 搜尋頁解析預覽 ----
+let previewUrl = '';
+function renderPreview(r) {
+  $('previewCard').style.display = '';
+  $('previewTitle').textContent = r.title;
+  $('previewCount').textContent = `共 ${r.count} 首` + (r.count > r.videos.length ? `（顯示前 ${r.videos.length} 首）` : '');
+  $('previewList').innerHTML = r.videos.map((v, i) =>
+    `<div class="pi"><span class="no">${i + 1}</span><span class="pt">${esc(v.title)}</span></div>`).join('');
+}
+$('btnPreview').onclick = async () => {
+  const url = $('searchUrl').value.trim();
+  if (!url) { $('previewNote').textContent = '請先貼上歌單或影片網址'; return; }
+  if (!ipcRenderer) { $('previewNote').textContent = '預覽需在程式內執行'; return; }
+  $('btnPreview').disabled = true;
+  $('previewNote').textContent = '解析中…';
+  try {
+    const r = await ipcRenderer.invoke('preview', url);
+    previewUrl = url;
+    renderPreview(r);
+    $('previewNote').textContent = '解析完成，確認內容後加入批量下載。';
+  } catch (e) {
+    $('previewCard').style.display = 'none';
+    $('previewNote').textContent = '解析失敗：' + String(e && e.message || e).slice(0, 200);
+  }
+  $('btnPreview').disabled = false;
+};
+$('btnAddBatch').onclick = () => {
+  const url = previewUrl || $('searchUrl').value.trim();
+  if (!url) return;
+  const cur = $('urls').value.trim();
+  if (!cur.split('\n').map(s => s.trim()).includes(url))
+    $('urls').value = cur ? cur + '\n' + url : url;
+  showPage('batch');
+  $('urls').focus();
+};
+
 if (ipcRenderer) {
-  ipcRenderer.invoke('default-dir').then(d => $('out').value = d);
-  $('browse').onclick = async () => { const d = await ipcRenderer.invoke('pick-folder'); if (d) $('out').value = d; };
+  ipcRenderer.invoke('default-dir').then(d => { $('out').value = d; syncSummary(); });
+  $('browse').onclick = async () => { const d = await ipcRenderer.invoke('pick-folder'); if (d) { $('out').value = d; syncSummary(); } };
   $('start').onclick = async () => {
     const urls = $('urls').value.split('\n').map(s => s.trim()).filter(Boolean);
-    if (!urls.length) { log('請先貼上至少一個歌單網址', 'err'); return; }
+    if (!urls.length) { $('urls').focus(); return; }
     $('start').disabled = true; $('stop').disabled = false;
-    active.clear(); renderActive(); setStats({ done: 0, skipped: 0, failed: 0, total: 0 });
+    songs.clear(); renderSongs(); setStats({ done: 0, skipped: 0, failed: 0, total: 0 });
     log('展開歌單中…', 'info');
+    showPage('list');
     await ipcRenderer.invoke('start', {
       urls, outputDir: $('out').value, format,
       parallelPlaylists: +$('pp').value, parallelVideos: +$('pv').value,
     });
     $('start').disabled = false; $('stop').disabled = true;
-    active.clear(); renderActive();
   };
   $('stop').onclick = () => { ipcRenderer.invoke('stop'); log('停止中…已完成的保留，未完成的下次重跑會續傳／跳過', 'retry'); };
   ipcRenderer.on('event', (_e, ev) => {
     if (ev.type === 'playlist_ready') log(`歌單「${ev.title}」共 ${ev.count} 首`, 'info');
     else if (ev.type === 'playlist_failed') log(`✗ 歌單解析失敗 ${ev.url}：${ev.error}`, 'err');
-    else if (ev.type === 'expanded') { total = ev.total; setStats({ done: 0, skipped: 0, failed: 0, total }); log(`總共 ${total} 首，開始下載`, 'info'); }
-    else if (ev.type === 'progress') { active.set(ev.title, ev); renderActive(); }
-    else if (ev.type === 'done') { active.delete(ev.title); renderActive(); log(`✓ ${ev.title}`, 'ok'); }
-    else if (ev.type === 'skipped') { active.delete(ev.title); renderActive(); log(`↷ 已下載跳過 ${ev.title}`, 'skip'); }
+    else if (ev.type === 'expanded') { setStats({ done: 0, skipped: 0, failed: 0, total: ev.total }); log(`總共 ${ev.total} 首，開始下載`, 'info'); }
+    else if (ev.type === 'queued') upsertSong(ev.key, { title: ev.title, playlist: ev.playlist, id: ev.id, state: 'wait' });
+    else if (ev.type === 'progress') upsertSong(ev.key, { title: ev.title, id: ev.id, state: 'dl', pct: ev.total ? Math.min(100, ev.downloaded / ev.total * 100) : 0, speed: ev.speed });
+    else if (ev.type === 'done') { upsertSong(ev.key, { state: 'done', pct: 100 }); log(`✓ ${ev.title}`, 'ok'); }
+    else if (ev.type === 'skipped') { upsertSong(ev.key, { state: 'skip', pct: 100 }); log(`↷ 已下載跳過 ${ev.title}`, 'skip'); }
     else if (ev.type === 'retry') log(`⟳ ${ev.title} 第 ${ev.attempt} 次失敗，${ev.wait} 秒後重試`, 'retry');
-    else if (ev.type === 'failed') { active.delete(ev.title); renderActive(); log(`✗ ${ev.title}：${ev.error}`, 'err'); }
+    else if (ev.type === 'failed') { upsertSong(ev.key, { state: 'fail' }); log(`✗ ${ev.title}：${ev.error}`, 'err'); }
     else if (ev.type === 'stats') setStats(ev);
     else if (ev.type === 'finished') log(ev.cancelled ? '已停止' : `全部結束：完成 ${ev.done}、跳過 ${ev.skipped}、失敗 ${ev.failed}`, 'info');
   });
 }
+syncSummary();
 
-const setTab = id => ['tabSearch','tabList','tabBatch'].forEach(t => $(t).classList.toggle('on', t === id));
-$('tabBatch').onclick = () => { setTab('tabBatch'); window.scrollTo({top:0,behavior:'smooth'}); $('urls').focus(); };
-$('tabSearch').onclick = () => { setTab('tabSearch'); window.scrollTo({top:0,behavior:'smooth'}); $('urls').focus(); log('貼上單支影片或歌單網址即可加入批量下載', 'info'); };
-$('tabList').onclick = () => { setTab('tabList'); $('logCard').scrollIntoView({behavior:'smooth'}); };
-$('btnSettings').onclick = () => $('settingsCard').scrollIntoView({behavior:'smooth'});
-$('btnHome').onclick = () => { setTab('tabBatch'); window.scrollTo({top:0,behavior:'smooth'}); };
-$('btnHelp').onclick = () => $('dlgHelp').showModal();
-$('btnAbout').onclick = () => $('dlgAbout').showModal();
-if (new URLSearchParams(location.search).has('demo')) {
+// ---- 示範資料（截圖驗證用，?demo&page=search|list|batch|settings|help|about）----
+const q = new URLSearchParams(location.search);
+if (q.has('demo')) {
   $('urls').value = 'https://www.youtube.com/playlist?list=PLxxxxxxxxxxxxxxxx\nhttps://www.youtube.com/playlist?list=PLyyyyyyyyyyyyyyyy';
   $('out').value = 'C:\\Users\\a0976\\Music\\YouTube下載';
+  $('searchUrl').value = 'https://www.youtube.com/playlist?list=PLxxxxxxxxxxxxxxxx';
+  syncSummary();
+  renderPreview({ title: '華語經典', count: 80, videos: [
+    { title: '周杰倫 - 晴天 (官方完整版MV)' }, { title: '五月天 - 倔強' },
+    { title: '林俊傑 - 江南' }, { title: '蔡依林 - 日不落' },
+    { title: '陳奕迅 - 十年' }, { title: '張惠妹 - 聽海' },
+  ] });
   setStats({ done: 42, skipped: 8, failed: 1, total: 120 });
-  active.set('a', { title: '周杰倫 - 晴天 (官方完整版MV)', downloaded: 72, total: 100, speed: 3.4 * 1048576 });
-  active.set('b', { title: 'YOASOBI「夜に駆ける」Official Music Video', downloaded: 35, total: 100, speed: 2.1 * 1048576 });
-  renderActive();
+  upsertSong('a', { title: '周杰倫 - 晴天 (官方完整版MV)', playlist: '華語經典', state: 'dl', pct: 72, speed: 3.4 * 1048576 });
+  upsertSong('b', { title: 'YOASOBI「夜に駆ける」Official Music Video', playlist: 'J-POP 精選', state: 'dl', pct: 35, speed: 2.1 * 1048576 });
+  upsertSong('c', { title: '五月天 - 倔強', playlist: '華語經典', state: 'done', pct: 100 });
+  upsertSong('d', { title: '林俊傑 - 江南', playlist: '華語經典', state: 'skip', pct: 100 });
+  upsertSong('e', { title: '某首失敗的歌', playlist: 'J-POP 精選', state: 'fail', pct: 12 });
   log('歌單「華語經典」共 80 首', 'info');
   log('歌單「J-POP 精選」共 40 首', 'info');
   log('總共 120 首，開始下載', 'info');
   log('✓ 五月天 - 倔強', 'ok');
   log('↷ 已下載跳過 林俊傑 - 江南', 'skip');
   log('⟳ 某首歌 第 1 次失敗，32 秒後重試', 'retry');
+  showPage(q.get('page') || 'batch');
 }
 </script></body></html>

@@ -59,18 +59,18 @@ async function downloadOne(job, s) {
     let sawDownload = false;
     const r = await runProc(args, { onLine: line => {
       const m = line.match(/^PROG (\d+) (\S+) (\S+)/);
-      if (m) { sawDownload = true; send('progress', { title: job.title, downloaded: +m[1], total: parseFloat(m[2]) || 0, speed: parseFloat(m[3]) || 0 }); }
+      if (m) { sawDownload = true; send('progress', { key: job.key, id: job.id, title: job.title, downloaded: +m[1], total: parseFloat(m[2]) || 0, speed: parseFloat(m[3]) || 0 }); }
       if (/has already been recorded in the archive/.test(line)) sawDownload = false;
     }});
     if (cancelled) return 'failed';
-    if (r.code === 0) { send(sawDownload ? 'done' : 'skipped', { title: job.title }); return sawDownload ? 'done' : 'skipped'; }
+    if (r.code === 0) { send(sawDownload ? 'done' : 'skipped', { key: job.key, id: job.id, title: job.title }); return sawDownload ? 'done' : 'skipped'; }
     const errText = (r.err + r.out).slice(-400);
     if (attempt < 3) {
       const limited = /403|429|too many requests|rate limit|sign in to confirm/i.test(errText);
       const wait = (limited ? 30 : 5) * Math.pow(2, attempt - 1) + Math.random() * 3;
-      send('retry', { title: job.title, attempt, wait: Math.round(wait) });
+      send('retry', { key: job.key, title: job.title, attempt, wait: Math.round(wait) });
       await new Promise(res => setTimeout(res, wait * 1000));
-    } else send('failed', { title: job.title, error: errText.slice(0, 200) });
+    } else send('failed', { key: job.key, id: job.id, title: job.title, error: errText.slice(0, 200) });
   }
   return 'failed';
 }
@@ -86,6 +86,13 @@ ipcMain.handle('pick-folder', async () => {
   return r.canceled ? null : r.filePaths[0];
 });
 ipcMain.handle('default-dir', () => path.join(app.getPath('music'), 'YouTube下載'));
+ipcMain.handle('preview', async (_e, url) => {
+  const { title, videos } = await expand(String(url).trim(), {});
+  return {
+    title, count: videos.length,
+    videos: videos.slice(0, 100).map(v => ({ title: v.title || v.id, id: v.id || '' })),
+  };
+});
 ipcMain.handle('start', async (_e, s) => {
   cancelled = false;
   const urls = s.urls.filter(u => u.trim());
@@ -96,12 +103,14 @@ ipcMain.handle('start', async (_e, s) => {
       send('playlist_ready', { title, count: videos.length });
       videos.forEach((v, vi) => jobs.push({
         playlistTitle: title, playlistIndex: i, title: v.title || v.id,
+        id: v.id || '', key: `${i}-${vi}-${v.id || vi}`,
         url: v.url || `https://www.youtube.com/watch?v=${v.id}`,
         index: videos.length > 1 ? vi + 1 : 0,
       }));
     } catch (e) { send('playlist_failed', { url: u, error: String(e).slice(0, 200) }); }
   });
   jobs.sort((a, b) => (a.index - b.index) || (a.playlistIndex - b.playlistIndex));
+  jobs.forEach(j => send('queued', { key: j.key, id: j.id, title: j.title, playlist: j.playlistTitle }));
   send('expanded', { total: jobs.length });
   const stats = { total: jobs.length, done: 0, skipped: 0, failed: 0 };
   await pool(jobs, s.parallelVideos, async job => {

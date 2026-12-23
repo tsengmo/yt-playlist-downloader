@@ -1,8 +1,9 @@
 //! YouTube 歌單下載工具 Rust 版。
 //!
 //! Windows：egui 深色 GUI（近黑底＋紅色強調，質感對照原版
-//! YoutubePlaylistDownloader：頂部頁籤、紅色標題、中央大紅色下載
-//! 按鈕、底部紅色按鈕列、設定頁核取方塊），繁中介面。
+//! YoutubePlaylistDownloader：頂部真分頁頁籤（搜尋／列表／批量下載／
+//! 音樂庫／設定／幫助／關於，每頁只渲染該頁）、紅色標題、中央大紅色
+//! 下載按鈕、底部紅色按鈕列、設定頁核取方塊），繁中介面。
 //! 非 Windows：CLI（核心邏輯共用 lib.rs），方便在 VM 測試。
 
 #![cfg_attr(windows, windows_subsystem = "windows")]
@@ -108,8 +109,9 @@ mod gui {
     use std::sync::mpsc::{channel, Receiver, Sender};
     use std::sync::Arc;
     use yt_playlist_downloader_rust::{
-        download_yt_dlp, ffmpeg_name, find_tool, run as run_download, scan_library, yt_dlp_name,
-        Event, LibraryEntry, Settings, Stats, VideoJob,
+        download_yt_dlp, expand_args, ffmpeg_name, find_tool, parse_expand_output,
+        run as run_download, scan_library, yt_dlp_name, Event, LibraryEntry, Settings, Stats,
+        VideoJob,
     };
 
     // ---- 配色（深色近黑底 + 紅色強調，對照原版介面質感）----
@@ -126,13 +128,24 @@ mod gui {
     const AMBER: egui::Color32 = egui::Color32::from_rgb(252, 211, 77);
     const LOG_BG: egui::Color32 = egui::Color32::from_rgb(10, 10, 12);
 
+    /// 真分頁：每頁只渲染該頁內容（對照原版分頁，不是首頁一頁式）。
     #[derive(PartialEq, Clone, Copy)]
     enum Tab {
-        Home,
+        Search,
+        List,
+        Batch,
         Library,
         Settings,
         Help,
         About,
+    }
+
+    /// 搜尋頁「解析預覽」結果（yt-dlp expand 的唯讀清單，不下載）。
+    struct SearchPreview {
+        url: String,
+        title: String,
+        count: usize,
+        titles: Vec<String>,
     }
 
     #[derive(Clone, Copy, PartialEq)]
@@ -178,6 +191,13 @@ mod gui {
         cover_tx: Sender<(String, egui::ColorImage)>,
         cover_rx: Receiver<(String, egui::ColorImage)>,
         library: Vec<LibraryEntry>,
+        // 搜尋頁狀態
+        search_url: String,
+        search_running: bool,
+        search_result: Option<SearchPreview>,
+        search_error: Option<String>,
+        search_tx: Sender<Result<SearchPreview, String>>,
+        search_rx: Receiver<Result<SearchPreview, String>>,
     }
 
     impl App {
@@ -186,9 +206,10 @@ mod gui {
             setup_style(&cc.egui_ctx);
             let (tx, rx) = channel();
             let (cover_tx, cover_rx) = channel();
+            let (search_tx, search_rx) = channel();
             let defaults = Settings::default();
             App {
-                tab: Tab::Home,
+                tab: Tab::Batch,
                 urls: String::new(),
                 output_dir: defaults.output_dir.to_string_lossy().into_owned(),
                 audio_format: "mp3".to_string(),
@@ -201,7 +222,7 @@ mod gui {
                 cancel: Arc::new(AtomicBool::new(false)),
                 tx,
                 rx,
-                log: vec!["貼上歌單網址（一行一個，可貼多個），按紅色下載按鈕開始。".to_string()],
+                log: vec!["在「批量下載」貼上歌單網址（一行一個，可貼多個），按紅色下載按鈕開始；進度與紀錄在「列表」頁。".to_string()],
                 stats: Stats::default(),
                 speeds: HashMap::new(),
                 yt_dlp_path: find_tool(yt_dlp_name()),
@@ -214,6 +235,12 @@ mod gui {
                 cover_tx,
                 cover_rx,
                 library: Vec::new(),
+                search_url: String::new(),
+                search_running: false,
+                search_result: None,
+                search_error: None,
+                search_tx,
+                search_rx,
             }
         }
 
@@ -225,6 +252,19 @@ mod gui {
         }
 
         fn poll(&mut self, ctx: &egui::Context) {
+            while let Ok(result) = self.search_rx.try_recv() {
+                self.search_running = false;
+                match result {
+                    Ok(preview) => {
+                        self.search_error = None;
+                        self.search_result = Some(preview);
+                    }
+                    Err(error) => {
+                        self.search_result = None;
+                        self.search_error = Some(error);
+                    }
+                }
+            }
             while let Ok((id, image)) = self.cover_rx.try_recv() {
                 let handle = ctx.load_texture(format!("cover-{id}"), image, egui::TextureOptions::LINEAR);
                 self.covers.insert(id, handle);
@@ -363,6 +403,8 @@ mod gui {
 
             self.cancel.store(false, Ordering::Relaxed);
             self.running = true;
+            // 開始下載後自動切到「列表」頁看進度彙總、歌曲卡片與紀錄。
+            self.tab = Tab::List;
             self.cards.clear();
             self.stats = Stats::default();
             self.speeds.clear();
@@ -378,6 +420,81 @@ mod gui {
                 });
                 ctx.request_repaint();
             });
+        }
+
+        /// 搜尋頁：背景呼叫 yt-dlp expand 解析單一網址，只預覽不下載。
+        /// 找不到 yt-dlp 或解析失敗都誠實顯示錯誤，不假裝有結果。
+        fn start_search_preview(&mut self, ctx: &egui::Context) {
+            if self.search_running {
+                return;
+            }
+            let url = self.search_url.trim().to_string();
+            if url.is_empty() {
+                self.search_result = None;
+                self.search_error = Some("請先貼上一個歌單或影片網址。".to_string());
+                return;
+            }
+            self.yt_dlp_path = find_tool(yt_dlp_name());
+            let Some(yt_dlp) = self.yt_dlp_path.clone() else {
+                self.search_result = None;
+                self.search_error = Some(
+                    "找不到 yt-dlp.exe，無法解析預覽。請到「設定」頁按「下載 yt-dlp.exe」，或自行放到本程式同目錄後再試。"
+                        .to_string(),
+                );
+                return;
+            };
+            self.search_running = true;
+            self.search_error = None;
+            self.search_result = None;
+            let tx = self.search_tx.clone();
+            let ctx = ctx.clone();
+            std::thread::spawn(move || {
+                let result = std::process::Command::new(&yt_dlp)
+                    .args(expand_args(&url))
+                    .output()
+                    .map_err(|e| format!("無法執行 yt-dlp（{}）：{e}", yt_dlp.display()))
+                    .and_then(|output| {
+                        let stdout = String::from_utf8_lossy(&output.stdout);
+                        let (title, jobs) = parse_expand_output(&stdout, 0);
+                        if jobs.is_empty() {
+                            let stderr = String::from_utf8_lossy(&output.stderr);
+                            let tail: String = stderr
+                                .lines()
+                                .last()
+                                .unwrap_or("yt-dlp 沒有回傳任何歌曲")
+                                .chars()
+                                .take(300)
+                                .collect();
+                            Err(format!("解析失敗：{tail}"))
+                        } else {
+                            Ok(SearchPreview {
+                                url: url.clone(),
+                                title,
+                                count: jobs.len(),
+                                titles: jobs.iter().take(50).map(|j| j.title.clone()).collect(),
+                            })
+                        }
+                    });
+                let _ = tx.send(result);
+                ctx.request_repaint();
+            });
+        }
+
+        /// 把搜尋頁網址加入批量下載輸入（已存在就不重複加），並切到批量下載頁。
+        fn add_search_to_batch(&mut self) {
+            let url = self.search_url.trim().to_string();
+            if url.is_empty() {
+                self.search_error = Some("請先貼上一個歌單或影片網址。".to_string());
+                return;
+            }
+            if !self.urls.lines().any(|line| line.trim() == url) {
+                if !self.urls.is_empty() && !self.urls.ends_with('\n') {
+                    self.urls.push('\n');
+                }
+                self.urls.push_str(&url);
+                self.urls.push('\n');
+            }
+            self.tab = Tab::Batch;
         }
 
         fn download_tool(&mut self, ctx: &egui::Context) {
@@ -531,8 +648,39 @@ mod gui {
             egui::Button::new(egui::RichText::new(label).size(15.0).strong().color(color))
                 .fill(fill)
                 .corner_radius(egui::CornerRadius::same(6))
-                .min_size(egui::vec2(110.0, 36.0)),
+                .min_size(egui::vec2(96.0, 36.0)),
         )
+    }
+
+    /// 底部紅色按鈕列：目前頁面用亮紅＋白框＋● 明顯標示。
+    fn bottom_button(ui: &mut egui::Ui, label: &str, size: egui::Vec2, selected: bool) -> egui::Response {
+        let (fill, stroke, text) = if selected {
+            (
+                RED_HOVER,
+                egui::Stroke::new(2.0, egui::Color32::WHITE),
+                format!("● {label}"),
+            )
+        } else {
+            (RED, egui::Stroke::new(1.0, RED_DARK), label.to_string())
+        };
+        ui.add(
+            egui::Button::new(
+                egui::RichText::new(text).size(15.0).strong().color(egui::Color32::WHITE),
+            )
+            .fill(fill)
+            .stroke(stroke)
+            .corner_radius(egui::CornerRadius::same(8))
+            .min_size(size),
+        )
+    }
+
+    fn quality_label(tier: &str) -> &str {
+        match tier {
+            "high" => "高",
+            "medium" => "中",
+            "low" => "低",
+            _ => "最高",
+        }
     }
 
     fn human_speed(bytes_per_sec: f64) -> String {
@@ -549,7 +697,7 @@ mod gui {
         fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
             let ctx = ui.ctx().clone();
             self.poll(&ctx);
-            if self.running {
+            if self.running || self.search_running {
                 ctx.request_repaint_after(std::time::Duration::from_millis(200));
             }
 
@@ -584,10 +732,16 @@ mod gui {
                     });
                     ui.add_space(6.0);
 
-                    // ---- 頂部頁籤 ----
-                    ui.horizontal(|ui| {
-                        if tab_button(ui, "批量下載", self.tab == Tab::Home).clicked() {
-                            self.tab = Tab::Home;
+                    // ---- 頂部頁籤（真分頁，每頁只渲染該頁）----
+                    ui.horizontal_wrapped(|ui| {
+                        if tab_button(ui, "搜尋", self.tab == Tab::Search).clicked() {
+                            self.tab = Tab::Search;
+                        }
+                        if tab_button(ui, "列表", self.tab == Tab::List).clicked() {
+                            self.tab = Tab::List;
+                        }
+                        if tab_button(ui, "批量下載", self.tab == Tab::Batch).clicked() {
+                            self.tab = Tab::Batch;
                         }
                         if tab_button(ui, "音樂庫", self.tab == Tab::Library).clicked() {
                             self.tab = Tab::Library;
@@ -611,7 +765,9 @@ mod gui {
                         egui::vec2(ui.available_width(), content_height),
                         egui::Layout::top_down(egui::Align::Min),
                         |ui| match self.tab {
-                            Tab::Home => self.home_ui(ui, &ctx),
+                            Tab::Search => self.search_ui(ui, &ctx),
+                            Tab::List => self.list_ui(ui),
+                            Tab::Batch => self.batch_ui(ui, &ctx),
                             Tab::Library => self.library_ui(ui),
                             Tab::Settings => self.settings_ui(ui, &ctx),
                             Tab::Help => self.help_ui(ui),
@@ -619,21 +775,24 @@ mod gui {
                         },
                     );
 
-                    // ---- 底部紅色按鈕列 ----
+                    // ---- 底部紅色按鈕列（設定/首頁/音樂庫/幫助/關於，首頁=批量下載頁）----
                     ui.separator();
                     ui.horizontal(|ui| {
-                        let w = (ui.available_width() - 24.0) / 4.0;
-                        if red_button(ui, "首頁", egui::vec2(w, 42.0), 15.0).clicked() {
-                            self.tab = Tab::Home;
-                        }
-                        if red_button(ui, "設定", egui::vec2(w, 42.0), 15.0).clicked() {
+                        let w = (ui.available_width() - 32.0) / 5.0;
+                        if bottom_button(ui, "設定", egui::vec2(w, 42.0), self.tab == Tab::Settings).clicked() {
                             self.tab = Tab::Settings;
                         }
-                        if red_button(ui, "音樂庫", egui::vec2(w, 42.0), 15.0).clicked() {
+                        if bottom_button(ui, "首頁", egui::vec2(w, 42.0), self.tab == Tab::Batch).clicked() {
+                            self.tab = Tab::Batch;
+                        }
+                        if bottom_button(ui, "音樂庫", egui::vec2(w, 42.0), self.tab == Tab::Library).clicked() {
                             self.tab = Tab::Library;
                             self.library = scan_library(std::path::Path::new(self.output_dir.trim()));
                         }
-                        if red_button(ui, "關於", egui::vec2(w, 42.0), 15.0).clicked() {
+                        if bottom_button(ui, "幫助", egui::vec2(w, 42.0), self.tab == Tab::Help).clicked() {
+                            self.tab = Tab::Help;
+                        }
+                        if bottom_button(ui, "關於", egui::vec2(w, 42.0), self.tab == Tab::About).clicked() {
                             self.tab = Tab::About;
                         }
                     });
@@ -642,49 +801,142 @@ mod gui {
     }
 
     impl App {
-        fn home_ui(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
-            ui.label(egui::RichText::new("歌單網址（一行一個，可貼多個歌單同時下載）").color(MUTED));
+        /// 搜尋頁：貼單一網址解析預覽（唯讀，不下載），確認後加入批量下載。
+        fn search_ui(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+            ui.label(egui::RichText::new("搜尋 / 解析預覽").size(18.0).strong().color(RED_HOVER));
+            ui.label(
+                egui::RichText::new(
+                    "貼上單一歌單或影片網址，先看歌單標題、首數與前 50 首歌名，確認後再加入批量下載。解析只讀清單，不會下載。",
+                )
+                .color(MUTED),
+            );
             ui.add(
-                egui::TextEdit::multiline(&mut self.urls)
-                    .desired_rows(4)
+                egui::TextEdit::singleline(&mut self.search_url)
                     .desired_width(f32::INFINITY)
+                    .font(egui::FontId::proportional(16.0))
                     .hint_text("https://www.youtube.com/playlist?list=…"),
             );
             ui.horizontal(|ui| {
-                ui.label("輸出資料夾");
-                ui.add(
-                    egui::TextEdit::singleline(&mut self.output_dir)
-                        .desired_width(ui.available_width() - 90.0),
+                let parse = ui.add_enabled(
+                    !self.search_running,
+                    egui::Button::new(
+                        egui::RichText::new(if self.search_running { "解析中…" } else { "解析預覽" })
+                            .size(16.0)
+                            .strong()
+                            .color(egui::Color32::WHITE),
+                    )
+                    .fill(RED)
+                    .stroke(egui::Stroke::new(1.0, RED_DARK))
+                    .corner_radius(egui::CornerRadius::same(8))
+                    .min_size(egui::vec2(180.0, 46.0)),
                 );
-            });
-            ui.horizontal(|ui| {
-                ui.label("格式");
-                for fmt in ["mp3", "m4a", "opus", "best"] {
-                    ui.radio_value(&mut self.audio_format, fmt.to_string(), fmt);
+                if parse.clicked() {
+                    self.start_search_preview(ctx);
                 }
-                ui.add_space(12.0);
-                ui.label("同時下載");
-                ui.add(egui::Slider::new(&mut self.parallel_videos, 1..=8).text("首"));
-            });
-            ui.horizontal(|ui| {
-                ui.label("音質");
-                for (tier, label) in
-                    [("best", "最高"), ("high", "高"), ("medium", "中"), ("low", "低")]
-                {
-                    ui.radio_value(&mut self.quality_tier, tier.to_string(), label);
+                let add = ui.add_enabled(
+                    !self.search_url.trim().is_empty(),
+                    egui::Button::new(
+                        egui::RichText::new("加入批量下載").size(16.0).strong(),
+                    )
+                    .fill(PANEL_LIGHT)
+                    .corner_radius(egui::CornerRadius::same(8))
+                    .min_size(egui::vec2(180.0, 46.0)),
+                );
+                if add.clicked() {
+                    self.add_search_to_batch();
                 }
-                ui.add_space(12.0);
-                ui.checkbox(&mut self.download_lyrics, "歌詞 .lrc（有字幕時）");
+                if self.search_running {
+                    ui.spinner();
+                    ui.label(egui::RichText::new("呼叫 yt-dlp 解析中…").color(AMBER));
+                }
             });
 
-            ui.add_space(4.0);
+            if let Some(error) = &self.search_error {
+                egui::Frame::new()
+                    .fill(PANEL)
+                    .stroke(egui::Stroke::new(1.0, RED))
+                    .corner_radius(egui::CornerRadius::same(8))
+                    .inner_margin(egui::Margin::same(10))
+                    .show(ui, |ui| {
+                        ui.label(egui::RichText::new(error).color(RED_HOVER));
+                    });
+            }
+
+            if let Some(preview) = &self.search_result {
+                ui.separator();
+                ui.label(
+                    egui::RichText::new(format!("{}（{} 首）", preview.title, preview.count))
+                        .size(17.0)
+                        .strong(),
+                );
+                ui.label(
+                    egui::RichText::new(&preview.url).size(12.5).color(MUTED),
+                );
+                if preview.count > preview.titles.len() {
+                    ui.label(
+                        egui::RichText::new(format!(
+                            "只顯示前 {} 首（共 {} 首）",
+                            preview.titles.len(),
+                            preview.count
+                        ))
+                        .size(12.5)
+                        .color(MUTED),
+                    );
+                }
+                egui::ScrollArea::vertical()
+                    .id_salt("search-preview-scroll")
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        ui.set_min_width(ui.available_width());
+                        for (i, title) in preview.titles.iter().enumerate() {
+                            ui.label(format!("{:>3}. {}", i + 1, title));
+                        }
+                    });
+            } else if !self.search_running && self.search_error.is_none() {
+                ui.add_space(8.0);
+                ui.label(
+                    egui::RichText::new("還沒有預覽結果。貼上網址後按「解析預覽」。")
+                        .color(MUTED),
+                );
+            }
+        }
+
+        /// 批量下載頁（首頁）：只放中央大輸入框、大紅開始按鈕、停止與一行唯讀摘要。
+        /// 格式/音質/並行/輸出資料夾等設定控件都在「設定」頁，這裡不重複。
+        fn batch_ui(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+            // 整頁可捲動：小視窗高度時大輸入框+按鈕+摘要不會壓到底部按鈕列。
+            egui::ScrollArea::vertical()
+                .id_salt("batch-scroll")
+                .auto_shrink([false, false])
+                .show(ui, |ui| {
+            ui.add_space(10.0);
+            ui.vertical_centered(|ui| {
+                ui.label(
+                    egui::RichText::new("批量下載").size(20.0).strong().color(RED_HOVER),
+                );
+                ui.label(
+                    egui::RichText::new("歌單網址一行一個，可貼多個歌單同時下載")
+                        .color(MUTED),
+                );
+            });
+            ui.add_space(6.0);
+            ui.add(
+                egui::TextEdit::multiline(&mut self.urls)
+                    .desired_rows(10)
+                    .desired_width(f32::INFINITY)
+                    .font(egui::FontId::proportional(16.0))
+                    .hint_text(
+                        "https://www.youtube.com/playlist?list=…\nhttps://www.youtube.com/playlist?list=…",
+                    ),
+            );
+            ui.add_space(6.0);
             ui.horizontal(|ui| {
                 let big_w = (ui.available_width() - 140.0).max(200.0);
                 let start = red_button(
                     ui,
-                    if self.running { "下載中…" } else { "▶ 開始下載" },
-                    egui::vec2(big_w, 54.0),
-                    20.0,
+                    if self.running { "下載中…（進度在「列表」頁）" } else { "▶ 開始下載" },
+                    egui::vec2(big_w, 60.0),
+                    21.0,
                 );
                 if start.clicked() && !self.running {
                     self.start(ctx);
@@ -694,11 +946,59 @@ mod gui {
                     egui::Button::new(egui::RichText::new("■ 停止").size(16.0).strong())
                         .fill(PANEL_LIGHT)
                         .corner_radius(egui::CornerRadius::same(8))
-                        .min_size(egui::vec2(120.0, 54.0)),
+                        .min_size(egui::vec2(120.0, 60.0)),
                 );
                 if stop.clicked() {
                     self.cancel.store(true, Ordering::Relaxed);
                     self.push_log("停止中…（已完成的保留，未完成的下次重跑會續傳/跳過）".to_string());
+                }
+            });
+            ui.add_space(4.0);
+            // 一行唯讀狀態摘要（要改到「設定」頁）
+            egui::Frame::new()
+                .fill(PANEL)
+                .stroke(egui::Stroke::new(1.0, BORDER))
+                .corner_radius(egui::CornerRadius::same(8))
+                .inner_margin(egui::Margin::same(10))
+                .show(ui, |ui| {
+                    ui.label(
+                        egui::RichText::new(format!(
+                            "格式 {} · 音質 {} · 同時下載 {} 首 · 輸出資料夾 {}",
+                            self.audio_format,
+                            quality_label(&self.quality_tier),
+                            self.parallel_videos,
+                            self.output_dir
+                        ))
+                        .size(13.5)
+                        .color(MUTED),
+                    );
+                });
+            if let Some(last) = self.log.last() {
+                ui.label(egui::RichText::new(last).size(13.0).color(AMBER));
+            }
+            ui.label(
+                egui::RichText::new("開始後會自動切到「列表」頁看每首進度與紀錄；格式、音質、輸出資料夾在「設定」頁改。")
+                    .size(12.5)
+                    .color(MUTED),
+            );
+                });
+        }
+
+        /// 列表頁：進度彙總＋歌曲卡片列表＋紀錄（原首頁下半部整段搬來）。
+        fn list_ui(&mut self, ui: &mut egui::Ui) {
+            ui.horizontal(|ui| {
+                ui.label(
+                    egui::RichText::new("下載列表").size(18.0).strong().color(RED_HOVER),
+                );
+                if self.running {
+                    ui.spinner();
+                    ui.label(egui::RichText::new("下載中").color(AMBER));
+                    if ui.button("■ 停止").clicked() {
+                        self.cancel.store(true, Ordering::Relaxed);
+                        self.push_log(
+                            "停止中…（已完成的保留，未完成的下次重跑會續傳/跳過）".to_string(),
+                        );
+                    }
                 }
             });
 
@@ -729,12 +1029,29 @@ mod gui {
                 );
             });
 
+            if self.cards.is_empty() && !self.running {
+                ui.label(
+                    egui::RichText::new(
+                        "還沒有下載任務。到「批量下載」貼上歌單網址按開始，或先到「搜尋」解析預覽。",
+                    )
+                    .color(MUTED),
+                );
+                if red_button(ui, "去批量下載", egui::vec2(180.0, 42.0), 15.0).clicked() {
+                    self.tab = Tab::Batch;
+                }
+            }
+
             // ---- 歌曲卡片列表（封面、每首進度、已下載標記）----
+            let remaining = ui.available_height();
+            let cards_height = if self.cards.is_empty() {
+                0.0
+            } else {
+                (remaining - 170.0).max(110.0)
+            };
             if !self.cards.is_empty() {
-                let list_height = (ui.available_height() - 150.0).max(120.0);
                 egui::ScrollArea::vertical()
                     .id_salt("song-cards")
-                    .max_height(list_height)
+                    .max_height(cards_height)
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
                         ui.set_min_width(ui.available_width());
@@ -819,6 +1136,8 @@ mod gui {
             }
 
             // ---- 紀錄 ----
+            ui.label(egui::RichText::new("紀錄").size(14.0).strong().color(MUTED));
+            let log_height = (ui.available_height() - 12.0).max(70.0);
             egui::Frame::new()
                 .fill(LOG_BG)
                 .stroke(egui::Stroke::new(1.0, BORDER))
@@ -827,6 +1146,7 @@ mod gui {
                 .show(ui, |ui| {
                     egui::ScrollArea::vertical()
                         .id_salt("log-scroll")
+                        .max_height(log_height)
                         .auto_shrink([false, false])
                         .stick_to_bottom(true)
                         .show(ui, |ui| {
@@ -844,6 +1164,24 @@ mod gui {
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
                     ui.label(egui::RichText::new("下載設定").size(18.0).strong().color(RED_HOVER));
+                    ui.horizontal(|ui| {
+                        ui.label("輸出資料夾");
+                        ui.add(
+                            egui::TextEdit::singleline(&mut self.output_dir)
+                                .desired_width(ui.available_width() - 90.0),
+                        );
+                    });
+                    ui.horizontal(|ui| {
+                        ui.label("格式");
+                        for fmt in ["mp3", "m4a", "opus", "best"] {
+                            ui.radio_value(&mut self.audio_format, fmt.to_string(), fmt);
+                        }
+                    });
+                    ui.label(
+                        egui::RichText::new("best = 不轉檔、保留來源格式；其餘格式需 ffmpeg 轉檔。")
+                            .size(12.5)
+                            .color(MUTED),
+                    );
                     ui.checkbox(&mut self.embed_thumbnail, "嵌入縮圖（僅 mp3）");
                     ui.checkbox(&mut self.embed_metadata, "嵌入 metadata（標題/演出者等）");
                     ui.checkbox(&mut self.archive, "封存檔跳過已下載（重跑不重下）");
@@ -1022,12 +1360,13 @@ mod gui {
                 .show(ui, |ui| {
                     ui.label(egui::RichText::new("使用說明").size(18.0).strong().color(RED_HOVER));
                     for line in [
-                        "1. 在「批量下載」貼上歌單網址，一行一個，可一次貼多個歌單。",
-                        "2. 選格式（mp3/m4a/opus/best；best 不轉檔）與同時下載數（預設 4）。",
-                        "3. 按紅色「開始下載」。多個歌單會同時展開、交錯下載，不是跑完一個才下一個。",
-                        "4. 中斷後重跑同一批網址：已下載的由封存檔跳過，未完成的 .part 續傳。",
-                        "5. 遇到 403/429 限流會自動退避重試（30 秒起跳），不用手動重按。",
-                        "6. 首次使用若找不到 yt-dlp.exe，到「設定」頁一鍵下載；ffmpeg 需自行放置（設定頁有說明）。",
+                        "1.（可選）先到「搜尋」貼單一網址按「解析預覽」看歌單內容，再按「加入批量下載」。",
+                        "2. 在「批量下載」貼上歌單網址，一行一個，可一次貼多個歌單。",
+                        "3. 格式（mp3/m4a/opus/best；best 不轉檔）、音質、同時下載數（預設 4）與輸出資料夾在「設定」頁選。",
+                        "4. 按紅色「開始下載」，會自動切到「列表」頁看每首進度、封面與紀錄。多個歌單會同時展開、交錯下載，不是跑完一個才下一個。",
+                        "5. 中斷後重跑同一批網址：已下載的由封存檔跳過，未完成的 .part 續傳。",
+                        "6. 遇到 403/429 限流會自動退避重試（30 秒起跳），不用手動重按。",
+                        "7. 首次使用若找不到 yt-dlp.exe，到「設定」頁一鍵下載；ffmpeg 需自行放置（設定頁有說明）。下載完的歌在「音樂庫」頁看。",
                         "請只下載你有權下載的內容，並遵守 YouTube 服務條款與著作權法。",
                     ] {
                         ui.label(line);
