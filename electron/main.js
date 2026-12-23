@@ -118,7 +118,7 @@ ipcMain.handle('stop', () => {
 });
 function createWindow() {
   win = new BrowserWindow({
-    width: 900, height: 680, minWidth: 720, minHeight: 520,
+    width: 960, height: 880, minWidth: 760, minHeight: 600,
     title: 'YouTube 歌單下載（多歌單多線程）',
     webPreferences: { nodeIntegration: true, contextIsolation: false },
   });
