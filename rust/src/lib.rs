@@ -22,7 +22,7 @@ use std::time::Duration;
 #[derive(Debug, Clone)]
 pub struct Settings {
     pub output_dir: PathBuf,
-    /// mp3 / m4a / opus / best（best = 不轉檔）
+    /// mp3 / m4a / opus / best（best = 轉封裝 m4a 以寫入完整資訊）
     pub audio_format: String,
     pub audio_quality: String,
     pub parallel_playlists: usize,
@@ -52,7 +52,7 @@ impl Default for Settings {
             .unwrap_or_else(|| PathBuf::from("."));
         Settings {
             output_dir: home.join("Music").join("YouTube下載"),
-            audio_format: "mp3".to_string(),
+            audio_format: "m4a".to_string(), // 預設對齊原版 M4A
             audio_quality: "0".to_string(),
             parallel_playlists: 3,
             parallel_videos: 4,
@@ -230,11 +230,8 @@ pub fn parse_expand_output(
 /// 單首下載的 yt-dlp 參數（對照 core.py `download_one` 的 opts）。
 pub fn download_args(s: &Settings, job: &VideoJob) -> Vec<String> {
     let out_dir = s.output_dir.join(safe_name(&job.playlist_title));
-    let template = if job.index_in_playlist > 0 {
-        out_dir.join("%(playlist_index)03d - %(title)s [%(id)s].%(ext)s")
-    } else {
-        out_dir.join("%(title)s [%(id)s].%(ext)s")
-    };
+    // 檔名對齊原版「歌手 - 歌名」，不出現 NA、不帶 [videoId]。
+    let template = out_dir.join("%(artist,creator,uploader,channel|未知歌手)s - %(title)s.%(ext)s");
     let mut args: Vec<String> = vec![
         "-f".into(),
         quality_format_selector(&s.quality_tier).into(),
@@ -270,14 +267,24 @@ pub fn download_args(s: &Settings, job: &VideoJob) -> Vec<String> {
         args.push("--ffmpeg-location".into());
         args.push(dir.to_string_lossy().into_owned());
     }
-    if s.audio_format != "best" {
-        args.push("-x".into());
-        args.push("--audio-format".into());
-        args.push(s.audio_format.clone());
-        args.push("--audio-quality".into());
-        args.push(quality_vbr(&s.quality_tier).into());
-    }
+    // best 轉封裝 m4a：webm/opus 原始檔在檔案總管讀不到編號/標題/演出者/專輯。
+    let codec = if s.audio_format == "best" { "m4a" } else { &s.audio_format };
+    args.push("-x".into());
+    args.push("--audio-format".into());
+    args.push(codec.into());
+    args.push("--audio-quality".into());
+    args.push(quality_vbr(&s.quality_tier).into());
     if s.embed_metadata {
+        let album = job.playlist_title.replace('%', "%%").replace(':', "\\:");
+        for rule in [
+            "%(title)s:%(meta_title)s".to_string(),
+            "%(artist,creator,uploader,channel|未知歌手)s:%(meta_artist)s".to_string(),
+            format!("{album}:%(meta_album)s"),
+            format!("{}:%(meta_track)s", job.index_in_playlist.max(1)),
+        ] {
+            args.push("--parse-metadata".into());
+            args.push(rule);
+        }
         args.push("--embed-metadata".into());
     }
     // 縮圖嵌入只給 mp3（m4a 嵌入失敗會拖垮整首，core.py 實測結論）
@@ -818,7 +825,8 @@ mod tests {
 
     #[test]
     fn download_args_mp3_has_thumbnail_and_archive() {
-        let s = Settings::default();
+        let mut s = Settings::default();
+        s.audio_format = "mp3".to_string();
         let args = download_args(&s, &job(0, 1, "abc123"));
         let joined = args.join(" ");
         assert!(joined.contains("--audio-format mp3"));
@@ -826,15 +834,19 @@ mod tests {
         assert!(joined.contains("--download-archive"));
         assert!(joined.contains("--continue"));
         assert!(joined.contains("--concurrent-fragments 4"));
-        assert!(joined.contains("%(playlist_index)03d"));
+        assert!(joined.contains("%(artist,creator,uploader,channel|未知歌手)s - %(title)s"));
+        assert!(joined.contains("%(meta_track)s"));
+        assert!(joined.contains("%(meta_album)s"));
     }
 
     #[test]
-    fn download_args_best_skips_extract_and_thumbnail() {
+    fn download_args_best_remuxes_m4a_for_metadata() {
         let mut s = Settings::default();
         s.audio_format = "best".to_string();
         let args = download_args(&s, &job(0, 0, "abc123"));
-        assert!(!args.iter().any(|a| a == "-x"));
+        let joined = args.join(" ");
+        assert!(joined.contains("--audio-format m4a"));
+        assert!(joined.contains("%(meta_artist)s"));
         assert!(!args.iter().any(|a| a == "--embed-thumbnail"));
     }
 

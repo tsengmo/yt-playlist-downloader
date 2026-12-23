@@ -117,7 +117,7 @@ class App(tk.Tk):
         # 設定變數先建好，各頁共用
         self.out_var = tk.StringVar(
             value=str(Path.home() / "Music" / "YouTube下載"))
-        self.fmt_var = tk.StringVar(value="mp3")
+        self.fmt_var = tk.StringVar(value="m4a")
         self.pl_var = tk.IntVar(value=3)
         self.vid_var = tk.IntVar(value=4)
         for var in (self.out_var, self.fmt_var, self.pl_var, self.vid_var):
@@ -440,15 +440,15 @@ class App(tk.Tk):
                  anchor="w").pack(fill="x", padx=14, pady=(11, 8))
         fmt_rows = [
             ("best（最佳音質）", "★ 推薦：音質優先", GREEN,
-             "原始串流直接保存、不轉檔，音質最好（無轉檔損耗）；"
-             "檔案大小依來源而定（YouTube 多為 OPUS 約 160k，檔案不大）。"
-             "缺點：不內嵌封面，副檔名依來源（多為 .opus／.m4a）。"),
+             "抓最高碼率來源並轉封裝 m4a，編號／標題／演出者／專輯"
+             "完整寫入，檔案總管看得到（不再存 .webm 原始檔）。"
+             "缺點：不內嵌封面，來源 opus 轉 AAC 有極輕微損耗。"),
             ("opus", "", TEXT,
              "約160k，音質好、檔案小；但部分播放器、車機不支援，"
-             "相容性較低。適合在意檔案大小、且播放器支援的人。"),
-            ("m4a", "", TEXT,
-             "AAC 編碼，音質與檔案大小均衡；手機與 Apple 裝置"
-             "（iPhone／iTunes）相容性好。適合 Apple 生態使用者。"),
+             "檔案總管可能不顯示資訊欄。適合在意檔案大小的人。"),
+            ("m4a（預設）", "★ 推薦：與原版同格式", GREEN,
+             "AAC 編碼，音質與檔案大小均衡，編號／標題／演出者／專輯"
+             "完整寫入，檔案總管顯示與原版一致。"),
             ("mp3", "★ 推薦：相容／封面優先", GREEN,
              "相容性最好，幾乎所有播放器、車機、音響都能播，"
              "且可內嵌封面與標籤；缺點是需要轉檔，音質略降，"
@@ -474,7 +474,7 @@ class App(tk.Tk):
             desc_labels.append(desc_lbl)
         conclusion = tk.Label(
             fmt_box,
-            text="結論：追求音質選 best（不轉檔、零損耗）；"
+            text="結論：追求音質選 best（轉封裝 m4a、資訊完整）；"
                  "要到處都能播、要封面選 mp3。"
                  "opus 省空間但相容性低，m4a 適合 Apple 裝置。",
             bg=CARD2, fg=TEXT, font=(FONT, 10, "bold"),
@@ -526,7 +526,7 @@ class App(tk.Tk):
             "核心：yt-dlp＋ffmpeg",
             "功能：多歌單同時下載、整首退避重試、斷點續傳、封存跳過已下載、"
             "搜尋頁解析預覽、列表頁即時進度。",
-            "格式：mp3／m4a／opus（轉檔並內嵌封面與標籤）、best（原始音訊不轉檔）。",
+            "格式：mp3／m4a／opus／best（best 轉封裝 m4a），皆寫入編號／標題／演出者／專輯標籤。",
             "請只下載你有權利保存的內容。",
         ])
 

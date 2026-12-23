@@ -212,7 +212,7 @@ mod gui {
                 tab: Tab::Batch,
                 urls: String::new(),
                 output_dir: defaults.output_dir.to_string_lossy().into_owned(),
-                audio_format: "mp3".to_string(),
+                audio_format: "m4a".to_string(),
                 parallel_videos: 4,
                 parallel_playlists: 3,
                 embed_thumbnail: true,
@@ -379,7 +379,7 @@ mod gui {
                 self.tab = Tab::Settings;
                 return;
             };
-            if self.audio_format != "best" && self.ffmpeg_path.is_none() {
+            if self.ffmpeg_path.is_none() {
                 self.push_log(
                     "警告：找不到 ffmpeg.exe，轉檔會失敗。請把 ffmpeg.exe 放到本程式同目錄（設定頁有說明）。"
                         .to_string(),
@@ -1180,8 +1180,8 @@ mod gui {
                         ),
                         (
                             "m4a",
-                            "M4A",
-                            "AAC 編碼，相容性好（Apple 裝置與多數播放器）；需 ffmpeg 轉檔，檔案大小中等；不嵌入封面。",
+                            "M4A（預設）★推薦（與原版同格式）",
+                            "AAC 編碼，編號／標題／演出者／專輯完整寫入，檔案總管顯示與原版一致；不嵌入封面。",
                         ),
                         (
                             "opus",
@@ -1191,7 +1191,7 @@ mod gui {
                         (
                             "best",
                             "best（最佳音質）★推薦（音質優先）",
-                            "原始串流直接存檔、不轉檔，音質最好（沒有二次損失）；檔案大小依來源（常見 .webm／.m4a），能不能播看播放器支援；不嵌入封面。",
+                            "抓最高碼率來源並轉封裝 m4a，編號／標題／演出者／專輯完整寫入，檔案總管看得到（不再存 .webm）；不嵌入封面。",
                         ),
                     ] {
                         ui.radio_value(&mut self.audio_format, fmt.to_string(), label);
@@ -1207,7 +1207,7 @@ mod gui {
                         .show(ui, |ui| {
                             ui.label(
                                 egui::RichText::new(
-                                    "推薦怎麼選：音質優先選 best（最佳音質）——不轉檔、不再損失；\
+                                    "推薦怎麼選：音質優先選 best（最佳音質）——轉封裝 m4a、資訊完整；\
                                      相容／嵌封面優先選 MP3——到處都能播又能嵌封面，代價是轉檔音質略降、檔案較大。\
                                      M4A／OPUS 介於兩者之間，看你的播放裝置支援哪種。",
                                 )
@@ -1218,7 +1218,7 @@ mod gui {
                                 egui::RichText::new(
                                     "注意：格式 ≠ 下方的「音質分級」。格式決定檔案類型與要不要轉檔；\
                                      音質分級決定抓多高碼率的來源（轉檔時也影響轉檔品質）。\
-                                     best＋最高＝原始最高碼率、不轉檔。",
+                                     best＋最高＝原始最高碼率來源轉封裝 m4a。",
                                 )
                                 .size(12.5)
                                 .color(MUTED),
@@ -1404,7 +1404,7 @@ mod gui {
                     for line in [
                         "1.（可選）先到「搜尋」貼單一網址按「解析預覽」看歌單內容，再按「加入批量下載」。",
                         "2. 在「批量下載」貼上歌單網址，一行一個，可一次貼多個歌單。",
-                        "3. 格式（mp3/m4a/opus/best；best 不轉檔）、音質、同時下載數（預設 4）與輸出資料夾在「設定」頁選。",
+                        "3. 格式（mp3/m4a/opus/best；best 轉封裝 m4a）、音質、同時下載數（預設 4）與輸出資料夾在「設定」頁選。",
                         "4. 按紅色「開始下載」，會自動切到「列表」頁看每首進度、封面與紀錄。多個歌單會同時展開、交錯下載，不是跑完一個才下一個。",
                         "5. 中斷後重跑同一批網址：已下載的由封存檔跳過，未完成的 .part 續傳。",
                         "6. 遇到 403/429 限流會自動退避重試（30 秒起跳），不用手動重按。",
@@ -1418,7 +1418,7 @@ mod gui {
 
         fn about_ui(&mut self, ui: &mut egui::Ui) {
             ui.label(egui::RichText::new("關於").size(18.0).strong().color(RED_HOVER));
-            ui.label("YouTube 歌單下載工具 Rust 版 v0.1.0");
+            ui.label("YouTube 歌單下載工具 Rust 版 v0.1.1");
             ui.label(
                 "以 yt-dlp 為核心重寫，解決原版 YoutubePlaylistDownloader 的單線程與無重試問題：\
                  多歌單同時下載、全域並行池、整首指數退避重試、封存跳過、.part 續傳。",
@@ -1500,7 +1500,7 @@ mod gui {
     pub fn run() -> eframe::Result {
         let options = eframe::NativeOptions {
             viewport: egui::ViewportBuilder::default()
-                .with_title("YouTube 歌單下載工具 Rust 版 v0.1.0")
+                .with_title("YouTube 歌單下載工具 Rust 版 v0.1.1")
                 .with_inner_size([920.0, 720.0])
                 .with_min_inner_size([640.0, 540.0])
                 .with_icon(make_icon()),

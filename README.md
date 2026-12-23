@@ -26,7 +26,8 @@
 | 重試 | 無，失敗寫 log | 請求/分段重試 10 次＋整首指數退避重試 3 次（403/429 等 30 秒起跳） |
 | 斷點/重跑 | 比對檔名跳過 | `.part` 續傳＋每歌單封存檔 `.download-archive.txt` 跳過已下載 |
 | 進度 | 單首進度條 | 彙總：下載中首數、總速度、完成/跳過/失敗計數 |
-| 格式 | 多格式轉檔＋自動標籤 | mp3/m4a/opus/best，嵌入縮圖（mp3）與 metadata |
+| 格式 | M4A（原版預設） | 預設 M4A 對齊原版；可選 mp3/opus/best（best 轉封裝 m4a），嵌入縮圖（mp3）與 metadata |
+| 檔名/資訊 | 歌手 - 歌名、編號/標題/演出者/專輯 | 同原版：檔名「歌手 - 歌名」，標籤寫入編號（歌單順序）/標題/演出者/專輯（歌單名），檔案總管可顯示 |
 
 並行數不要開太高：同時下載 4 首＋分段 4 是平衡點，開太高更容易被
 YouTube 限流（403），反而變慢。
@@ -34,7 +35,7 @@ YouTube 限流（403），反而變慢。
 ## 下載（Windows exe，免安裝）
 
 到 [Releases](https://github.com/tsengmo/yt-playlist-downloader/releases/latest)
-下載 `yt-playlist-downloader-1.0.0-win-x64.exe`，雙擊就能用。
+下載 `yt-playlist-downloader-1.0.1-win-x64.exe`，雙擊就能用。
 exe 內嵌 yt-dlp 與 ffmpeg，不需要另外裝 Python／ffmpeg／Node.js。
 
 ## 使用方式（Python 版）
@@ -72,7 +73,7 @@ electron-builder portable 交叉打包，內嵌 yt-dlp.exe＋ffmpeg.exe，
 YouTube 限流（403/429），反而變慢。網路穩、歌單多時可試 6，
 出現大量 403 就調回 3–4。
 
-## Rust 版（rust/，v0.1.0）
+## Rust 版（rust/，v0.1.1）
 
 用 Rust + egui 重寫一版，功能對照 Python/Electron 版，介面合併原版
 黑底紅質感與音樂 App 式乾淨卡片：深色近黑底、紅色強調、頂部頁籤
@@ -111,7 +112,7 @@ Rust 版 exe **不內嵌** yt-dlp 與 ffmpeg（Electron 版才有內嵌）。
   [yt-dlp.exe](https://github.com/yt-dlp/yt-dlp/releases/latest) 放同目錄。
 - ffmpeg：到 [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) 下載
   ffmpeg-release-essentials，把 `ffmpeg.exe` 放到本程式同目錄
-  （轉檔/嵌入封面/歌詞轉換需要；`best` 格式不轉檔可免）。
+  （轉檔/轉封裝/嵌入封面/歌詞轉換需要；best 轉封裝 m4a 也需要）。
 
 ### 建置
 

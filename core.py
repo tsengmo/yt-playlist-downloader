@@ -25,7 +25,7 @@ import yt_dlp
 @dataclass
 class Settings:
     output_dir: Path = Path.home() / "Music" / "YouTube下載"
-    audio_format: str = "mp3"          # mp3 / m4a / opus / best（不轉檔）
+    audio_format: str = "m4a"  # 預設對齊原版 M4A          # mp3 / m4a / opus / best（best 轉封裝 m4a 以寫入完整資訊）
     audio_quality: str = "0"           # ffmpeg VBR，0 最佳
     parallel_playlists: int = 3        # 同時展開/處理的歌單數
     parallel_videos: int = 4           # 全域同時下載影片總數上限
@@ -137,12 +137,12 @@ def download_one(job: VideoJob, s: Settings, on_event: EventFn,
         opts = _base_opts(s)
         opts.update({
             "format": "bestaudio/best",
-            "outtmpl": str(out_dir / "%(playlist_index)03d - %(title)s [%(id)s].%(ext)s"
-                           if job.index_in_playlist else
-                           out_dir / "%(title)s [%(id)s].%(ext)s"),
+            # 檔名對齊原版「歌手 - 歌名」：artist 拿不到時退 creator/uploader/channel，
+            # 都沒有給「未知歌手」，不出現 NA、不帶 [videoId] 後綴。
+            "outtmpl": str(out_dir / "%(artist,creator,uploader,channel|未知歌手)s - %(title)s.%(ext)s"),
             "progress_hooks": [hook],
-            "postprocessors": _postprocessors(s),
-            "writethumbnail": s.embed_thumbnail and s.audio_format != "best",
+            "postprocessors": _postprocessors(s, job),
+            "writethumbnail": s.embed_thumbnail and s.audio_format == "mp3",
         })
         if s.archive:
             opts["download_archive"] = str(archive_file)
@@ -169,13 +169,25 @@ def download_one(job: VideoJob, s: Settings, on_event: EventFn,
     return "failed"
 
 
-def _postprocessors(s: Settings) -> list:
+def _postprocessors(s: Settings, job: VideoJob) -> list:
     pp = []
-    if s.audio_format != "best":
-        pp.append({"key": "FFmpegExtractAudio",
-                   "preferredcodec": s.audio_format,
-                   "preferredquality": s.audio_quality})
+    # best 不再直接存 webm/opus 原始檔（檔案總管讀不到編號/標題/演出者/專輯）：
+    # 轉封裝成 m4a（AAC 高品質），資訊完整寫入，與原版在檔案總管顯示一致。
+    codec = "m4a" if s.audio_format == "best" else s.audio_format
+    pp.append({"key": "FFmpegExtractAudio",
+               "preferredcodec": codec,
+               "preferredquality": s.audio_quality})
     if s.embed_metadata:
+        # 對齊原版資訊欄：標題/參與演出者/專輯（歌單名）/編號（歌單順序）。
+        from yt_dlp.postprocessor.metadataparser import MetadataParserPP
+        interp = MetadataParserPP.Actions.INTERPRET
+        album = job.playlist_title.replace("%", "%%")
+        pp.append({"key": "MetadataParser", "when": "pre_process", "actions": [
+            (interp, "%(title)s", "%(meta_title)s"),
+            (interp, "%(artist,creator,uploader,channel|未知歌手)s", "%(meta_artist)s"),
+            (interp, album, "%(meta_album)s"),
+            (interp, str(max(1, job.index_in_playlist)), "%(meta_track)s"),
+        ]})
         pp.append({"key": "FFmpegMetadata", "add_metadata": True})
     if s.embed_thumbnail and s.audio_format == "mp3":
         pp.append({"key": "FFmpegThumbnailsConvertor", "format": "jpg"})

@@ -1,6 +1,6 @@
 [package]
 name = "yt-playlist-downloader-rust"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "YouTube 歌單多線程下載工具 Rust 版（egui 深色 GUI + yt-dlp 子程序核心）"
 license = "MIT"
