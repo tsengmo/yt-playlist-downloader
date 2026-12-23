@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>YouTube 歌單下載（多歌單多線程）</title>
+<style>
+body{font-family:"Microsoft JhengHei",sans-serif;margin:16px;background:#1e1e2e;color:#e6e6f0}
+label{display:block;margin:10px 0 4px;font-weight:600}
+textarea,input,select{background:#2a2a3d;color:#fff;border:1px solid #444;border-radius:6px;padding:8px;font-size:14px}
+textarea{width:100%;box-sizing:border-box}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button{background:#7c3aed;color:#fff;border:0;border-radius:6px;padding:9px 20px;font-size:15px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+#stop{background:#b91c1c}
+#log{background:#14141f;border:1px solid #333;border-radius:6px;padding:10px;height:240px;overflow:auto;white-space:pre-wrap;font-size:13px;margin-top:12px}
+#stats{font-size:16px;margin-top:10px}
+progress{width:100%;height:18px;margin-top:6px}
+.note{color:#9a9ab0;font-size:13px}
+</style></head><body>
+<label>歌單網址（一行一個，可貼多個歌單同時下載）</label>
+<textarea id="urls" rows="5" placeholder="https://www.youtube.com/playlist?list=..."></textarea>
+<label>存檔資料夾</label>
+<div class="row"><input id="out" size="52"><button id="browse">瀏覽</button></div>
+<div class="row" style="margin-top:10px">
+<span>格式 <select id="format"><option>mp3</option><option>m4a</option><option>opus</option><option>best</option></select></span>
+<span>同時歌單 <input id="pp" type="number" value="3" min="1" max="8" style="width:56px"></span>
+<span>同時下載 <input id="pv" type="number" value="4" min="1" max="12" style="width:56px"></span>
+<button id="start">開始下載</button><button id="stop" disabled>停止</button>
+</div>
+<div class="note">並行開太高容易被 YouTube 限流（403），同時下載 4 首是平衡點。重跑會自動跳過已下載。</div>
+<div id="stats">尚未開始</div>
+<progress id="bar" value="0" max="1"></progress>
+<div id="log"></div>
+<script>
+const { ipcRenderer } = require('electron');
+const $ = id => document.getElementById(id);
+const log = t => { $('log').textContent += t + '\n'; $('log').scrollTop = 1e9; };
+ipcRenderer.invoke('default-dir').then(d => $('out').value = d);
+$('browse').onclick = async () => { const d = await ipcRenderer.invoke('pick-folder'); if (d) $('out').value = d; };
+let total = 0, finished = 0;
+$('start').onclick = async () => {
+  const urls = $('urls').value.split('\n').map(s => s.trim()).filter(Boolean);
+  if (!urls.length) { log('請先貼上歌單網址'); return; }
+  $('start').disabled = true; $('stop').disabled = false; total = 0; finished = 0;
+  log('展開歌單中…');
+  await ipcRenderer.invoke('start', {
+    urls, outputDir: $('out').value, format: $('format').value,
+    parallelPlaylists: +$('pp').value, parallelVideos: +$('pv').value,
+  });
+  $('start').disabled = false; $('stop').disabled = true;
+};
+$('stop').onclick = () => { ipcRenderer.invoke('stop'); log('停止中…已完成的保留，未完成的下次重跑會續傳/跳過'); };
+ipcRenderer.on('event', (_e, ev) => {
+  if (ev.type === 'playlist_ready') log(`歌單「${ev.title}」共 ${ev.count} 首`);
+  else if (ev.type === 'playlist_failed') log(`✗ 歌單解析失敗 ${ev.url}：${ev.error}`);
+  else if (ev.type === 'expanded') { total = ev.total; $('bar').max = Math.max(1, total); log(`總共 ${total} 首，開始下載`); }
+  else if (ev.type === 'done') log(`✓ ${ev.title}`);
+  else if (ev.type === 'skipped') log(`↷ 已下載跳過 ${ev.title}`);
+  else if (ev.type === 'retry') log(`⟳ ${ev.title} 第 ${ev.attempt} 次失敗，${ev.wait} 秒後重試`);
+  else if (ev.type === 'failed') log(`✗ ${ev.title}：${ev.error}`);
+  else if (ev.type === 'stats') {
+    finished = ev.done + ev.skipped + ev.failed;
+    $('bar').value = finished;
+    $('stats').textContent = `完成 ${ev.done}／跳過 ${ev.skipped}／失敗 ${ev.failed}／總共 ${ev.total}`;
+  }
+  else if (ev.type === 'finished') log(ev.cancelled ? '已停止' : `全部結束：完成 ${ev.done}、跳過 ${ev.skipped}、失敗 ${ev.failed}`);
+});
+</script></body></html>

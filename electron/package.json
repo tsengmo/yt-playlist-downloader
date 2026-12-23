@@ -1,0 +1,40 @@
+{
+  "build": {
+    "appId": "tw.tsengmo.ytplaylistdownloader",
+    "electronDist": "/home/hatch/workspace/projects/electron-win-dist",
+    "extraResources": [
+      {
+        "from": "bin/yt-dlp.exe",
+        "to": "bin/yt-dlp.exe"
+      },
+      {
+        "from": "bin/ffmpeg.exe",
+        "to": "bin/ffmpeg.exe"
+      }
+    ],
+    "files": [
+      "main.js",
+      "index.html"
+    ],
+    "portable": {
+      "artifactName": "yt-playlist-downloader-${version}-win-x64.${ext}"
+    },
+    "productName": "YouTube歌單下載",
+    "win": {
+      "icon": "icon.ico",
+      "target": "portable"
+    },
+    "compression": "normal"
+  },
+  "description": "YouTube 歌單多線程下載工具（多歌單同時下載、重試、繁中 GUI）",
+  "devDependencies": {
+    "electron": "^38.0.0",
+    "electron-builder": "^26.18.0"
+  },
+  "main": "main.js",
+  "name": "yt-playlist-downloader",
+  "scripts": {
+    "pack": "electron-builder --win portable --x64"
+  },
+  "version": "1.0.0"
+}

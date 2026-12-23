@@ -5,3 +5,5 @@ dist/
 *.spec
 .download-archive.txt
 *.part
+node_modules/
+.exe-build/

@@ -31,7 +31,13 @@
 並行數不要開太高：同時下載 4 首＋分段 4 是平衡點，開太高更容易被
 YouTube 限流（403），反而變慢。
 
-## 使用方式
+## 下載（Windows exe，免安裝）
+
+到 [Releases](https://github.com/tsengmo/yt-playlist-downloader/releases/latest)
+下載 `yt-playlist-downloader-1.0.0-win-x64.exe`，雙擊就能用。
+exe 內嵌 yt-dlp 與 ffmpeg，不需要另外裝 Python／ffmpeg／Node.js。
+
+## 使用方式（Python 版）
 
 需求：Python 3.10+、ffmpeg（轉檔/嵌入縮圖用）、建議裝 Node.js
 （yt-dlp 解析 YouTube 需要 JS runtime，沒裝部分格式會缺）。
@@ -50,11 +56,12 @@ python cli.py "歌單網址1" "歌單網址2" -o D:\Music --videos 4 --playlists
 GUI：一行貼一個歌單網址，可貼多個；格式、同時歌單數、同時下載數可調；
 有停止按鈕（已完成的保留，未完成的下次重跑會續傳/跳過）。
 
-## 打包成單一 exe（Windows）
+## 打包成單一 exe
 
-在 Windows 上雙擊 `build-exe.bat`，會自動安裝 yt-dlp 與 PyInstaller，
-產出 `dist\yt-playlist-downloader.exe`（單一檔案、無主控台視窗）。
-exe 執行仍需要 ffmpeg 與 Node.js 在 PATH 內（見上方需求）。
+Release 的 exe 是 Electron 版（原始碼在 `electron/`），用
+electron-builder portable 交叉打包，內嵌 yt-dlp.exe＋ffmpeg.exe，
+免安裝、免 Python。Python 版也可用 `build-exe.bat` 在 Windows 上
+以 PyInstaller 打包（產出需 ffmpeg 與 Node.js 在 PATH 內）。
 
 並行數建議：同時下載 4 首＋分段 4 是平衡點；開太高更容易被
 YouTube 限流（403/429），反而變慢。網路穩、歌單多時可試 6，
@@ -68,6 +75,7 @@ YouTube 限流（403/429），反而變慢。網路穩、歌單多時可試 6，
 - `start-gui.bat` — Windows 啟動（Big5/CP950）
 - `build-exe.bat` — Windows 打包單一 exe（Big5/CP950）
 - `requirements.txt`
+- `electron/` — Electron 版 GUI 原始碼（Release exe 由此打包）
 
 ## 實測紀錄（2026-12-23，VM）
 
@@ -82,7 +90,7 @@ YouTube 限流（403/429），反而變慢。網路穩、歌單多時可試 6，
 
 - GUI 未在 Windows 實機開啟（VM 無桌面），只有語法檢查；版面需實機看一次。
 - 真實大歌單（數百首）未測；展開用 flat 模式，理論上快，限流行為同單首。
-- exe 打包腳本已備妥，但尚未在 Windows 實機產出驗證。
+- Release exe 已在 VM 交叉打包產出（145 MB），但尚未在 Windows 實機開啟驗證。
 
 ## 授權與說明
 

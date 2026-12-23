@@ -1,0 +1,133 @@
+// YouTube 歌單多線程下載工具 — Electron 版（exe 內嵌 yt-dlp.exe + ffmpeg.exe）
+// 邏輯對照 Python 版 core.py：歌單並行展開 → 影片交錯進全域池 → 整首退避重試。
+const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
+const { spawn } = require('child_process');
+const path = require('path');
+const fs = require('fs');
+
+let win = null;
+let cancelled = false;
+const children = new Set();
+
+function binPath(name) {
+  const base = app.isPackaged ? process.resourcesPath : __dirname;
+  return path.join(base, 'bin', name);
+}
+function send(type, data) { if (win && !win.isDestroyed()) win.webContents.send('event', { type, ...data }); }
+function safe(name) {
+  return (name || '未命名歌單').replace(/[<>:\"/\\|?*]/g, '_').trim().replace(/\.+$/, '').slice(0, 120) || '未命名歌單';
+}
+function runProc(args, opts = {}) {
+  return new Promise((resolve) => {
+    const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1' };
+    const p = spawn(binPath('yt-dlp.exe'), args, { env, windowsHide: true, ...opts });
+    children.add(p);
+    let out = '', err = '';
+    p.stdout.on('data', d => { out += d; if (opts.onLine) d.toString().split(/\r?\n/).forEach(l => l && opts.onLine(l)); });
+    p.stderr.on('data', d => { err += d; });
+    p.on('error', e => { children.delete(p); resolve({ code: -1, out, err: String(e) }); });
+    p.on('close', code => { children.delete(p); resolve({ code, out, err }); });
+  });
+}
+const baseArgs = s => [
+  '--no-warnings', '--retries', '10', '--fragment-retries', '10',
+  '--extractor-retries', '5', '--continue', '--concurrent-fragments', '4',
+  '--socket-timeout', '30', '--ffmpeg-location', path.dirname(binPath('ffmpeg.exe')),
+  '--js-runtimes', `node:${process.execPath}`,
+];
+async function expand(url, s) {
+  const r = await runProc([...baseArgs(s), '--flat-playlist', '-J', '--ignore-errors', url]);
+  if (r.code !== 0 && !r.out) throw new Error((r.err || '無法解析').slice(0, 300));
+  const info = JSON.parse(r.out);
+  if (!info.entries) return { title: info.title || '單支影片', videos: [info] };
+  return { title: info.title || '未命名歌單', videos: info.entries.filter(e => e && e.id) };
+}
+async function downloadOne(job, s) {
+  const outDir = path.join(s.outputDir, safe(job.playlistTitle));
+  fs.mkdirSync(outDir, { recursive: true });
+  const tmpl = job.index ? '%(playlist_index)03d - %(title)s [%(id)s].%(ext)s' : '%(title)s [%(id)s].%(ext)s';
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    if (cancelled) return 'failed';
+    const args = [...baseArgs(s), '--no-playlist', '-f', 'bestaudio/best',
+      '-o', path.join(outDir, tmpl), '--newline',
+      '--download-archive', path.join(outDir, '.download-archive.txt'),
+      '--progress-template', 'download:PROG %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.speed)s'];
+    if (s.format !== 'best') args.push('-x', '--audio-format', s.format, '--audio-quality', '0');
+    args.push('--embed-metadata');
+    if (s.format === 'mp3') args.push('--embed-thumbnail', '--convert-thumbnails', 'jpg');
+    args.push(job.url);
+    let sawDownload = false;
+    const r = await runProc(args, { onLine: line => {
+      const m = line.match(/^PROG (\d+) (\S+) (\S+)/);
+      if (m) { sawDownload = true; send('progress', { title: job.title, downloaded: +m[1], total: parseFloat(m[2]) || 0, speed: parseFloat(m[3]) || 0 }); }
+      if (/has already been recorded in the archive/.test(line)) sawDownload = false;
+    }});
+    if (cancelled) return 'failed';
+    if (r.code === 0) { send(sawDownload ? 'done' : 'skipped', { title: job.title }); return sawDownload ? 'done' : 'skipped'; }
+    const errText = (r.err + r.out).slice(-400);
+    if (attempt < 3) {
+      const limited = /403|429|too many requests|rate limit|sign in to confirm/i.test(errText);
+      const wait = (limited ? 30 : 5) * Math.pow(2, attempt - 1) + Math.random() * 3;
+      send('retry', { title: job.title, attempt, wait: Math.round(wait) });
+      await new Promise(res => setTimeout(res, wait * 1000));
+    } else send('failed', { title: job.title, error: errText.slice(0, 200) });
+  }
+  return 'failed';
+}
+async function pool(items, n, fn) {
+  const results = []; let i = 0;
+  await Promise.all(Array.from({ length: Math.max(1, n) }, async () => {
+    while (i < items.length && !cancelled) { const idx = i++; results[idx] = await fn(items[idx]); }
+  }));
+  return results;
+}
+ipcMain.handle('pick-folder', async () => {
+  const r = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'] });
+  return r.canceled ? null : r.filePaths[0];
+});
+ipcMain.handle('default-dir', () => path.join(app.getPath('music'), 'YouTube下載'));
+ipcMain.handle('start', async (_e, s) => {
+  cancelled = false;
+  const urls = s.urls.filter(u => u.trim());
+  let jobs = [];
+  await pool(urls.map((u, i) => ({ u, i })), s.parallelPlaylists, async ({ u, i }) => {
+    try {
+      const { title, videos } = await expand(u, s);
+      send('playlist_ready', { title, count: videos.length });
+      videos.forEach((v, vi) => jobs.push({
+        playlistTitle: title, playlistIndex: i, title: v.title || v.id,
+        url: v.url || `https://www.youtube.com/watch?v=${v.id}`,
+        index: videos.length > 1 ? vi + 1 : 0,
+      }));
+    } catch (e) { send('playlist_failed', { url: u, error: String(e).slice(0, 200) }); }
+  });
+  jobs.sort((a, b) => (a.index - b.index) || (a.playlistIndex - b.playlistIndex));
+  send('expanded', { total: jobs.length });
+  const stats = { total: jobs.length, done: 0, skipped: 0, failed: 0 };
+  await pool(jobs, s.parallelVideos, async job => {
+    const r = await downloadOne(job, s);
+    stats[r === 'done' ? 'done' : r === 'skipped' ? 'skipped' : 'failed']++;
+    send('stats', { ...stats });
+  });
+  send('finished', { ...stats, cancelled });
+  return stats;
+});
+ipcMain.handle('stop', () => {
+  cancelled = true;
+  for (const p of children) { try { p.kill(); } catch (_) {} }
+});
+function createWindow() {
+  win = new BrowserWindow({
+    width: 900, height: 680, minWidth: 720, minHeight: 520,
+    title: 'YouTube 歌單下載（多歌單多線程）',
+    webPreferences: { nodeIntegration: true, contextIsolation: false },
+  });
+  win.removeMenu();
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('http')) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  win.loadFile(path.join(__dirname, 'index.html'));
+}
+app.whenReady().then(createWindow);
+app.on('window-all-closed', () => app.quit());
