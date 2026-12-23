@@ -190,7 +190,7 @@ button:disabled{opacity:.4;cursor:default}
     <div class="row" style="margin-top:18px;gap:26px">
       <div><label class="fl">音訊格式</label>
         <div class="pills" id="fmtPills">
-          <button data-f="m4a" class="on">M4A</button><button data-f="mp3">MP3</button><button data-f="opus">OPUS</button><button data-f="best">最佳音質</button>
+          <button data-f="m4a" class="on">M4A</button><button data-f="mp3">MP3</button><button data-f="opus">OPUS</button>
         </div>
       </div>
       <div><label class="fl">同時歌單</label>
@@ -201,7 +201,6 @@ button:disabled{opacity:.4;cursor:default}
       </div>
     </div>
     <div class="fmt-notes">
-      <div class="fmt-note"><b>最佳音質</b><span class="rec">推薦・音質優先</span><br>抓最高碼率來源並轉封裝 M4A，編號／標題／演出者／專輯完整寫入，檔案總管看得到；不再存 WEBM。</div>
       <div class="fmt-note"><b>OPUS</b><br>約 160k，音質好、檔案小；相容性較低，檔案總管可能不顯示資訊欄。</div>
       <div class="fmt-note"><b>M4A（預設）</b><span class="rec">推薦・與原版同格式</span><br>AAC 格式，音質與檔案大小居中；編號／標題／演出者／專輯完整顯示。</div>
       <div class="fmt-note"><b>MP3</b><span class="rec">推薦・相容優先</span><br>相容性最好、可嵌封面，資訊欄完整顯示；轉檔音質略降。</div>
@@ -263,7 +262,7 @@ $('sumGoSettings').onclick = () => showPage('settings');
 // ---- 設定 ----
 let format = 'm4a'; // 預設對齊原版 M4A
 function syncSummary() {
-  $('sumFmt').textContent = { mp3: 'MP3', m4a: 'M4A', opus: 'OPUS', best: '最佳音質' }[format];
+  $('sumFmt').textContent = { mp3: 'MP3', m4a: 'M4A', opus: 'OPUS' }[format];
   $('sumPp').textContent = $('pp').value;
   $('sumPv').textContent = $('pv').value;
   $('sumOut').textContent = $('out').value || '—';

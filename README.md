@@ -26,8 +26,8 @@
 | 重試 | 無，失敗寫 log | 請求/分段重試 10 次＋整首指數退避重試 3 次（403/429 等 30 秒起跳） |
 | 斷點/重跑 | 比對檔名跳過 | `.part` 續傳＋每歌單封存檔 `.download-archive.txt` 跳過已下載 |
 | 進度 | 單首進度條 | 彙總：下載中首數、總速度、完成/跳過/失敗計數 |
-| 格式 | M4A（原版預設） | 預設 M4A 對齊原版；可選 mp3/opus/best（best 轉封裝 m4a），嵌入縮圖（mp3）與 metadata |
-| 檔名/資訊 | 歌手 - 歌名、編號/標題/演出者/專輯 | 同原版：檔名「歌手 - 歌名」，標籤寫入編號（歌單順序）/標題/演出者/專輯（歌單名），檔案總管可顯示 |
+| 格式 | M4A（原版預設） | 預設 M4A 對齊原版；可選 mp3/opus，嵌入縮圖（mp3）與 metadata |
+| 檔名/資訊 | 歌手 - 歌名、編號/標題/演出者/專輯 | 同原版：檔名「歌手 - 歌名」，標籤寫入編號（歌單順序）/標題/演出者/專輯（原音樂專輯，缺失才退歌單名），檔案總管可顯示 |
 
 並行數不要開太高：同時下載 4 首＋分段 4 是平衡點，開太高更容易被
 YouTube 限流（403），反而變慢。
@@ -35,7 +35,7 @@ YouTube 限流（403），反而變慢。
 ## 下載（Windows exe，免安裝）
 
 到 [Releases](https://github.com/tsengmo/yt-playlist-downloader/releases/latest)
-下載 `yt-playlist-downloader-1.0.2-win-x64.exe`，雙擊就能用。
+下載 `yt-playlist-downloader-1.0.1-win-x64.exe`，雙擊就能用。
 exe 內嵌 yt-dlp 與 ffmpeg，不需要另外裝 Python／ffmpeg／Node.js。
 
 ## 使用方式（Python 版）
@@ -86,7 +86,7 @@ YouTube 限流（403/429），反而變慢。網路穩、歌單多時可試 6，
 
 功能：多歌單並行展開＋交錯進全域池（預設同時 4 首）、整首指數退避
 重試（403/429 限流 30 秒起跳）、`.part` 續傳、每歌單封存檔跳過、
-格式 mp3/m4a/opus/best、音質分級（最高／高／中／低，影響來源格式
+格式 mp3/m4a/opus、音質分級（最高／高／中／低，影響來源格式
 上限與轉檔 VBR；YouTube 音訊來源上限約 opus 160k，選最高也不會
 超過來源）、嵌入 metadata 與封面（mp3）、歌詞 `.lrc` sidecar
 （抓字幕轉換，有字幕才有）、本機音樂庫清單（掃描輸出資料夾，
@@ -116,7 +116,7 @@ Rust 版 exe **不內嵌** yt-dlp 與 ffmpeg（Electron 版才有內嵌）。
   [yt-dlp.exe](https://github.com/yt-dlp/yt-dlp/releases/latest) 放同目錄。
 - ffmpeg：到 [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) 下載
   ffmpeg-release-essentials，把 `ffmpeg.exe` 放到本程式同目錄
-  （轉檔/轉封裝/嵌入封面/歌詞轉換需要；best 轉封裝 m4a 也需要）。
+  （轉檔/嵌入封面/歌詞轉換需要）。
 
 ### 建置
 

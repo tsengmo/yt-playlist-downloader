@@ -423,7 +423,7 @@ class App(tk.Tk):
             row=0, column=2, sticky="w", padx=(24, 0))
         ttk.Combobox(row2, textvariable=self.fmt_var, width=12,
                      state="readonly",
-                     values=["mp3", "m4a", "opus", "best"]).grid(
+                     values=["mp3", "m4a", "opus"]).grid(
             row=1, column=0, pady=(5, 0))
         ttk.Spinbox(row2, from_=1, to=10, width=7,
                     textvariable=self.pl_var).grid(
@@ -439,10 +439,6 @@ class App(tk.Tk):
                  bg=CARD2, fg="#ff2a1f", font=(FONT, 11, "bold"),
                  anchor="w").pack(fill="x", padx=14, pady=(11, 8))
         fmt_rows = [
-            ("best（最佳音質）", "★ 推薦：音質優先", GREEN,
-             "抓最高碼率來源並轉封裝 m4a，編號／標題／演出者／專輯"
-             "完整寫入，檔案總管看得到（不再存 .webm 原始檔）。"
-             "缺點：不內嵌封面，來源 opus 轉 AAC 有極輕微損耗。"),
             ("opus", "", TEXT,
              "約160k，音質好、檔案小；但部分播放器、車機不支援，"
              "檔案總管可能不顯示資訊欄。適合在意檔案大小的人。"),
@@ -474,7 +470,7 @@ class App(tk.Tk):
             desc_labels.append(desc_lbl)
         conclusion = tk.Label(
             fmt_box,
-            text="結論：追求音質選 best（轉封裝 m4a、資訊完整）；"
+            text="結論：預設 m4a 與原版同格式；"
                  "要到處都能播、要封面選 mp3。"
                  "opus 省空間但相容性低，m4a 適合 Apple 裝置。",
             bg=CARD2, fg=TEXT, font=(FONT, 10, "bold"),
@@ -514,7 +510,7 @@ class App(tk.Tk):
             "1. 「搜尋」頁：貼單一歌單或單支影片網址，按「解析預覽」先看歌單標題與歌名，確認後按「加入批量下載」。",
             "2. 「批量下載」頁（首頁）：一行貼一個歌單網址，可貼多個同時下載，按大紅色「開始下載」。",
             "3. 開始後自動切到「列表」頁：看完成／跳過／失敗統計、總進度、每首下載進度與紀錄。",
-            "4. 「設定」頁：改存檔資料夾、音訊格式（mp3／m4a／opus／best）、同時歌單與同時下載數。",
+            "4. 「設定」頁：改存檔資料夾、音訊格式（mp3／m4a／opus）、同時歌單與同時下載數。",
             "5. 中斷或重跑會自動跳過已下載（封存檔）、續傳未完成（斷點續傳），失敗會退避重試。",
             "6. 同時下載 4 首是平衡點，開太高容易被 YouTube 限流（403／429）；被限流時程式會拉長等待自動重試。",
             "7. 下載中可按「停止」中斷，已完成的檔案會保留，下次重跑接著下。",
@@ -526,7 +522,7 @@ class App(tk.Tk):
             "核心：yt-dlp＋ffmpeg",
             "功能：多歌單同時下載、整首退避重試、斷點續傳、封存跳過已下載、"
             "搜尋頁解析預覽、列表頁即時進度。",
-            "格式：mp3／m4a／opus／best（best 轉封裝 m4a），皆寫入編號／標題／演出者／專輯標籤。",
+            "格式：mp3／m4a／opus，皆寫入編號／標題／演出者／專輯（原音樂專輯）標籤。",
             "請只下載你有權利保存的內容。",
         ])
 

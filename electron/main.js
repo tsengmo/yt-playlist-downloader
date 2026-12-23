@@ -45,19 +45,21 @@ async function expand(url, s) {
 async function downloadOne(job, s) {
   const outDir = path.join(s.outputDir, safe(job.playlistTitle));
   fs.mkdirSync(outDir, { recursive: true });
-  const tmpl = '%(artist,creator,uploader,channel|未知歌手)s - %(title)s.%(ext)s';
+  const tmpl = '%(artist,creator,uploader,channel|未知歌手)s - %(track,title)s.%(ext)s';
   for (let attempt = 1; attempt <= 3; attempt++) {
     if (cancelled) return 'failed';
     const args = [...baseArgs(s), '--no-playlist', '-f', 'bestaudio/best',
       '-o', path.join(outDir, tmpl), '--newline',
       '--download-archive', path.join(outDir, '.download-archive.txt'),
       '--progress-template', 'download:PROG %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.speed)s'];
-    // best 轉封裝 m4a：webm/opus 原始檔在檔案總管讀不到編號/標題/演出者/專輯。
-    args.push('-x', '--audio-format', s.format === 'best' ? 'm4a' : s.format, '--audio-quality', '0');
+    args.push('-x', '--audio-format', ['mp3','opus'].includes(s.format) ? s.format : 'm4a', '--audio-quality', '0');
     const esc = v => String(v).replace(/%/g, '%%').replace(/:/g, '\\:');
-    args.push('--parse-metadata', '%(title)s:%(meta_title)s',
+    // 對齊原版 TagMusicFile：專輯取原音樂專輯（yt-dlp album 欄位，源自
+    // Auto-generated 描述）；拿不到 album 時才 fallback 歌單名（原版
+    // TagFileBasedOnTitle 行為）。標題取 track（歌名），缺失退影片標題。
+    args.push('--parse-metadata', '%(track,title)s:%(meta_title)s',
       '--parse-metadata', '%(artist,creator,uploader,channel|未知歌手)s:%(meta_artist)s',
-      '--parse-metadata', `${esc(job.playlistTitle)}:%(meta_album)s`,
+      '--parse-metadata', `%(album|${esc(job.playlistTitle)})s:%(meta_album)s`,
       '--parse-metadata', `${Math.max(1, job.index || 1)}:%(meta_track)s`,
       '--embed-metadata');
     if (s.format === 'mp3') args.push('--embed-thumbnail', '--convert-thumbnails', 'jpg');

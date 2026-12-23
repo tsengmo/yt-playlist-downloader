@@ -20,7 +20,7 @@ def main() -> int:
     p.add_argument("urls", nargs="+", help="歌單/頻道/影片網址，可多個")
     p.add_argument("-o", "--output", default=str(Path.home() / "Music" / "YouTube下載"))
     p.add_argument("-f", "--format", default="m4a",
-                   choices=["mp3", "m4a", "opus", "best"])
+                   choices=["mp3", "m4a", "opus"])
     p.add_argument("--playlists", type=int, default=3, help="同時處理歌單數")
     p.add_argument("--videos", type=int, default=4, help="同時下載影片總數")
     p.add_argument("--js-runtime", default=None, help="例：node")
