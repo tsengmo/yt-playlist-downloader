@@ -7,14 +7,14 @@ from tkinter import filedialog, messagebox, ttk
 
 from core import Settings, run
 
-BG = "#0f0f16"
-CARD = "#1a1a26"
-CARD2 = "#222233"
-LINE = "#2e2e42"
+BG = "#161111"
+CARD = "#201919"
+CARD2 = "#2a2020"
+LINE = "#3d2c2c"
 TEXT = "#f2f2f8"
 MUTED = "#9a9ab4"
-RED = "#ff3b4e"
-VIOLET = "#8b5cf6"
+RED = "#e62117"
+VIOLET = "#c62828"
 GREEN = "#34d399"
 FONT = "Microsoft JhengHei"
 
@@ -23,7 +23,7 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("YouTube 歌單下載（多歌單多線程）")
-        self.geometry("920x980")
+        self.geometry("920x1040")
         self.minsize(760, 600)
         self.configure(bg=BG)
         self.events: queue.Queue = queue.Queue()
@@ -45,7 +45,7 @@ class App(tk.Tk):
         st.configure("Card.TLabel", background=CARD, foreground=TEXT)
         st.configure("Muted.TLabel", background=CARD, foreground=MUTED,
                      font=(FONT, 10))
-        st.configure("Title.TLabel", background=BG, foreground=TEXT,
+        st.configure("Title.TLabel", background=BG, foreground="#ff2a1f",
                      font=(FONT, 20, "bold"))
         st.configure("Sub.TLabel", background=BG, foreground=MUTED,
                      font=(FONT, 11))
@@ -106,6 +106,13 @@ class App(tk.Tk):
         tk.Label(head, text="核心 yt-dlp", bg=CARD2, fg=GREEN,
                  font=(FONT, 10), padx=11, pady=5).pack(side="right")
 
+        tabs = tk.Frame(self, bg=BG)
+        tabs.pack(fill="x", padx=18, pady=(0, 12))
+        for label, active in [("搜尋", False), ("列表", False), ("批量下載", True)]:
+            tk.Label(tabs, text=label, bg=BG,
+                     fg="#ff2a1f" if active else "#d8c8c8",
+                     font=(FONT, 13, "bold" if active else "normal")).pack(
+                side="left", padx=(0, 22))
         body1 = self._card(self, "歌單網址", "一行一個，可貼多個歌單同時下載")
         self.urls = tk.Text(body1, height=3, font=(FONT, 11), bg="#12121c",
                             fg=TEXT, insertbackground=TEXT, relief="flat",
@@ -190,6 +197,16 @@ class App(tk.Tk):
                            highlightbackground=LINE, padx=12, pady=10,
                            state="disabled")
         self.log.pack(fill="both", expand=True)
+        bottom = tk.Frame(self, bg=BG)
+        bottom.pack(fill="x", padx=18, pady=(0, 14))
+        for label in ["⚙ 設定"]:
+            tk.Label(bottom, text=label, bg=RED, fg="#ffffff",
+                     font=(FONT, 11, "bold"), padx=16, pady=7).pack(side="left")
+        tk.Label(bottom, text="⌂ 首頁", bg=RED, fg="#ffffff",
+                 font=(FONT, 11, "bold"), padx=16, pady=7).pack(side="left", padx=(140, 0))
+        for label in ["＋ 關於", "? 幫助"]:
+            tk.Label(bottom, text=label, bg=RED, fg="#ffffff",
+                     font=(FONT, 11, "bold"), padx=16, pady=7).pack(side="right", padx=(10, 0))
         for tag, color in [("ok", GREEN), ("skip", "#60a5fa"),
                            ("err", "#f87171"), ("retry", "#fbbf24"),
                            ("info", "#c4b5fd")]:
