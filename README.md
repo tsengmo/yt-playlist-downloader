@@ -35,7 +35,7 @@ YouTube 限流（403），反而變慢。
 ## 下載（Windows exe，免安裝）
 
 到 [Releases](https://github.com/tsengmo/yt-playlist-downloader/releases/latest)
-下載 `yt-playlist-downloader-1.0.1-win-x64.exe`，雙擊就能用。
+下載 `yt-playlist-downloader-1.0.2-win-x64.exe`，雙擊就能用。
 exe 內嵌 yt-dlp 與 ffmpeg，不需要另外裝 Python／ffmpeg／Node.js。
 
 ## 使用方式（Python 版）
@@ -73,7 +73,11 @@ electron-builder portable 交叉打包，內嵌 yt-dlp.exe＋ffmpeg.exe，
 YouTube 限流（403/429），反而變慢。網路穩、歌單多時可試 6，
 出現大量 403 就調回 3–4。
 
-## Rust 版（rust/，v0.1.1）
+## Rust 版（已停出，不再發布）
+
+2026-12-23 定案：只維護 Electron 分頁版，Rust 版不再出新版、不放 Release。以下為歷史紀錄。
+
+### Rust 版（rust/，v0.1.1，歷史）
 
 用 Rust + egui 重寫一版，功能對照 Python/Electron 版，介面合併原版
 黑底紅質感與音樂 App 式乾淨卡片：深色近黑底、紅色強調、頂部頁籤
