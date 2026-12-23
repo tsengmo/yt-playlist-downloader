@@ -62,7 +62,8 @@ async function downloadOne(job, s) {
       '--parse-metadata', `%(album|${esc(job.playlistTitle)})s:%(meta_album)s`,
       '--parse-metadata', `${Math.max(1, job.index || 1)}:%(meta_track)s`,
       '--embed-metadata');
-    if (s.format === 'mp3') args.push('--embed-thumbnail', '--convert-thumbnails', 'jpg');
+    // 封面三格式都嵌（v1.0.1 只嵌 mp3，預設 m4a 沒封面是 bug）；轉 jpg 確保 m4a covr 相容
+    args.push('--embed-thumbnail', '--convert-thumbnails', 'jpg');
     args.push(job.url);
     let sawDownload = false;
     const r = await runProc(args, { onLine: line => {

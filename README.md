@@ -26,16 +26,21 @@
 | 重試 | 無，失敗寫 log | 請求/分段重試 10 次＋整首指數退避重試 3 次（403/429 等 30 秒起跳） |
 | 斷點/重跑 | 比對檔名跳過 | `.part` 續傳＋每歌單封存檔 `.download-archive.txt` 跳過已下載 |
 | 進度 | 單首進度條 | 彙總：下載中首數、總速度、完成/跳過/失敗計數 |
-| 格式 | M4A（原版預設） | 預設 M4A 對齊原版；可選 mp3/opus，嵌入縮圖（mp3）與 metadata |
+| 格式 | M4A（原版預設） | 預設 M4A 對齊原版；可選 mp3/opus，三格式（M4A/MP3/Opus）都嵌入封面縮圖與 metadata |
 | 檔名/資訊 | 歌手 - 歌名、編號/標題/演出者/專輯 | 同原版：檔名「歌手 - 歌名」，標籤寫入編號（歌單順序）/標題/演出者/專輯（原音樂專輯，缺失才退歌單名），檔案總管可顯示 |
 
 並行數不要開太高：同時下載 4 首＋分段 4 是平衡點，開太高更容易被
 YouTube 限流（403），反而變慢。
 
+## v1.0.2（2026-12-24）
+
+- 修封面：v1.0.1 只嵌 MP3 封面，預設 M4A 沒封面；v1.0.2 三格式都嵌封面（轉 JPG 嵌入）。
+- 注意：已用舊版下載過的歌會被 `.download-archive.txt` 跳過、封面不會自動補；要補封面請刪該歌單資料夾內的 `.download-archive.txt` 後重跑，或下載到新資料夾。
+
 ## 下載（Windows exe，免安裝）
 
 到 [Releases](https://github.com/tsengmo/yt-playlist-downloader/releases/latest)
-下載 `yt-playlist-downloader-1.0.1-win-x64.exe`，雙擊就能用。
+下載 `yt-playlist-downloader-1.0.2-win-x64.exe`，雙擊就能用。
 exe 內嵌 yt-dlp 與 ffmpeg，不需要另外裝 Python／ffmpeg／Node.js。
 
 ## 使用方式（Python 版）

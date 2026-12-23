@@ -142,7 +142,7 @@ def download_one(job: VideoJob, s: Settings, on_event: EventFn,
             "outtmpl": str(out_dir / "%(artist,creator,uploader,channel|未知歌手)s - %(track,title)s.%(ext)s"),
             "progress_hooks": [hook],
             "postprocessors": _postprocessors(s, job),
-            "writethumbnail": s.embed_thumbnail and s.audio_format == "mp3",
+            "writethumbnail": s.embed_thumbnail,
         })
         if s.archive:
             opts["download_archive"] = str(archive_file)
@@ -188,7 +188,7 @@ def _postprocessors(s: Settings, job: VideoJob) -> list:
             (interp, str(max(1, job.index_in_playlist)), "%(meta_track)s"),
         ]})
         pp.append({"key": "FFmpegMetadata", "add_metadata": True})
-    if s.embed_thumbnail and s.audio_format == "mp3":
+    if s.embed_thumbnail:
         pp.append({"key": "FFmpegThumbnailsConvertor", "format": "jpg"})
         pp.append({"key": "EmbedThumbnail"})
     return pp

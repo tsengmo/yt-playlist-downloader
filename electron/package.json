@@ -22,19 +22,20 @@
     "productName": "YouTube歌單下載",
     "win": {
       "icon": "icon.ico",
-      "target": "portable"
+      "target": "portable",
+      "signAndEditExecutable": false
     },
     "compression": "normal"
   },
   "description": "YouTube 歌單多線程下載工具（多歌單同時下載、重試、繁中 GUI）",
   "devDependencies": {
     "electron": "^38.0.0",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^24.13.3"
   },
   "main": "main.js",
   "name": "yt-playlist-downloader",
   "scripts": {
     "pack": "electron-builder --win portable --x64"
   },
-  "version": "1.0.1"
+  "version": "1.0.2"
 }
