@@ -6,7 +6,7 @@ on:
       tag:
         description: Release tag to upload the exe to
         required: true
-        default: v1.0.1
+        default: v1.0.2
   push:
     tags:
       - "v*"
@@ -34,26 +34,25 @@ jobs:
           Invoke-WebRequest https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip -OutFile ffmpeg.zip
           Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-extract
           Copy-Item (Get-ChildItem ffmpeg-extract -Recurse -Filter ffmpeg.exe | Select-Object -First 1).FullName electron/bin/ffmpeg.exe
-      - name: Patch package.json for CI
-        shell: bash
-        working-directory: electron
-        run: |
-          node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json'));delete p.build.electronDist;p.build.compression='maximum';if(!fs.existsSync('icon.ico'))delete p.build.win.icon;fs.writeFileSync('package.json',JSON.stringify(p,null,2))"
       - name: Build portable exe
-        shell: bash
-        working-directory: electron
+        shell: pwsh
         run: |
-          npm install --no-audit --no-fund
-          npx electron-builder --win portable --x64 --publish never
-          ls -lh dist/*.exe
-      - name: Upload single exe to Release and delete old parts
+          Set-Location electron
+          npm install
+          npx electron-builder --win portable
+      - name: Upload to release
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          EXE=$(ls electron/dist/*.exe | head -n1)
+          echo "exe: $EXE"
           TAG="${{ inputs.tag }}"
-          if [ -z "$TAG" ]; then TAG="v1.0.1"; fi
-          EXE=$(ls electron/dist/*.exe | head -1)
+          if [ -z "$TAG" ] && [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG="${{ github.ref_name }}"
+          fi
+          if [ -z "$TAG" ]; then
+            TAG="v1.0.2"
+          fi
+          echo "tag: $TAG"
           gh release upload "$TAG" "$EXE" --clobber
-          gh api "repos/${{ github.repository }}/releases/tags/$TAG" --jq '.assets[] | select(.name | test("^yt101\\.part")) | .id' | while read -r id; do gh api -X DELETE "repos/${{ github.repository }}/releases/assets/$id"; done
-          gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.size)"'
