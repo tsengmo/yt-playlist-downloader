@@ -4,7 +4,7 @@ import sys
 import threading
 from pathlib import Path
 
-from core import Settings, run
+from core import Settings, check_update, run
 
 
 def fmt_bytes(n: float) -> str:
@@ -25,6 +25,7 @@ def main() -> int:
     p.add_argument("--videos", type=int, default=4, help="同時下載影片總數")
     p.add_argument("--js-runtime", default=None, help="例：node")
     a = p.parse_args()
+    threading.Thread(target=lambda: (lambda u: u and print(f"[更新] 新版 v{u[0]}：{u[1]}"))(check_update()), daemon=True).start()
 
     s = Settings(output_dir=Path(a.output), audio_format=a.format,
                  parallel_playlists=a.playlists, parallel_videos=a.videos,

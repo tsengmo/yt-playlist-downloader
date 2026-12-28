@@ -1,5 +1,15 @@
 # YouTube 歌單多線程下載工具（yt-playlist-downloader）
 
+[下載最新版](https://github.com/tsengmo/yt-playlist-downloader/releases/latest) · [所有版本](https://github.com/tsengmo/yt-playlist-downloader/releases)
+
+Windows 免安裝 exe，下載後雙擊即用。校驗檔案完整性（PowerShell）：
+
+```powershell
+Get-FileHash .\yt-playlist-downloader-1.0.2-win-x64.exe -Algorithm SHA256
+```
+
+與 Release 附的 `SHA256SUMS` 比對一致再執行。程式啟動時會查 GitHub 新版並提示，不會自動下載執行。
+
 以 yt-dlp 為核心重寫，解決原版
 [shaked6540/YoutubePlaylistDownloader](https://github.com/shaked6540/YoutubePlaylistDownloader)
 的穩定性與單線程問題。

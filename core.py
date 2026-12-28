@@ -21,6 +21,25 @@ from typing import Callable, Iterable, Optional
 
 import yt_dlp
 
+VERSION = "1.0.2"
+
+
+def check_update():
+    """查 GitHub 最新版；有新版回 (版號, 下載連結)，否則 None。失敗安靜略過。"""
+    import json, urllib.request
+    try:
+        req = urllib.request.Request(
+            "https://api.github.com/repos/tsengmo/yt-playlist-downloader/releases/latest",
+            headers={"User-Agent": "yt-playlist-downloader/" + VERSION})
+        with urllib.request.urlopen(req, timeout=3) as r:
+            d = json.load(r)
+        tag = (d.get("tag_name") or "").lstrip("v")
+        if tag and tuple(map(int, tag.split("."))) > tuple(map(int, VERSION.split("."))):
+            return tag, d.get("html_url") or "https://github.com/tsengmo/yt-playlist-downloader/releases/latest"
+    except Exception:
+        pass
+    return None
+
 
 @dataclass
 class Settings:

@@ -147,5 +147,23 @@ function createWindow() {
   });
   win.loadFile(path.join(__dirname, 'index.html'));
 }
-app.whenReady().then(createWindow);
+async function checkUpdate() {
+  try {
+    const r = await fetch('https://api.github.com/repos/tsengmo/yt-playlist-downloader/releases/latest',
+      { headers: { 'User-Agent': 'yt-playlist-downloader' }, signal: AbortSignal.timeout(3000) });
+    if (!r.ok) return;
+    const d = await r.json();
+    const tag = String(d.tag_name || '').replace(/^v/, '');
+    const cur = app.getVersion();
+    const newer = tag.split('.').map(Number).some((n, i) => n > (cur.split('.').map(Number)[i] || 0));
+    if (tag && newer) {
+      const { response } = await dialog.showMessageBox(win, {
+        type: 'info', title: '有新版', buttons: ['開啟下載頁', '稍後'],
+        message: `新版 v${tag} 已發布`, detail: '請自行下載更新，程式不會自動下載執行。',
+      });
+      if (response === 0) shell.openExternal(d.html_url || 'https://github.com/tsengmo/yt-playlist-downloader/releases/latest');
+    }
+  } catch (_) { /* 失敗安靜略過 */ }
+}
+app.whenReady().then(() => { createWindow(); checkUpdate(); });
 app.on('window-all-closed', () => app.quit());

@@ -10,7 +10,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from core import Settings, expand_playlist, run
+from core import Settings, check_update, expand_playlist, run
 
 BG = "#161111"
 CARD = "#201919"
@@ -657,4 +657,11 @@ class App(tk.Tk):
 
 
 if __name__ == "__main__":
-    App().mainloop()
+    app = App()
+    def _upd():
+        u = check_update()
+        if u:
+            app.after(0, lambda: messagebox.showinfo(
+                "有新版", f"新版 v{u[0]} 已發布：\n{u[1]}\n\n請自行下載更新，程式不會自動下載執行。"))
+    threading.Thread(target=_upd, daemon=True).start()
+    app.mainloop()
